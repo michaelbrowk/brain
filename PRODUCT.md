@@ -33,7 +33,7 @@ Quiet, exact, personal. The interface should feel alive through precise motion a
 3. Zero data loss is a release gate. Writes are atomic, mutations are serialized, and custom blocks round-trip.
 4. Response should feel faster than thought through optimistic UI and exact micro-interactions.
 5. Fewer features, finished completely, beat broader scope with reliability gaps.
-6. AI enters through MCP and operates on the same files under narrowly scoped authorization.
+6. AI enters through MCP and operates on the same files under narrowly scoped authorization. Codex on Home is the one that does not: it reads no files, Brain hands it text and decides what to keep of the answer, and it is off until the owner connects it.
 
 ## Accessibility & Inclusion
 

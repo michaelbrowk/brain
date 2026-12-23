@@ -207,6 +207,7 @@ export function HubToday({
               pageTitle={
                 task.page === undefined ? undefined : pageTitleOf?.(task.page)
               }
+              travelOn={`${flight !== null} ${visible.map((row) => row.key).join()}`}
               entrance={
                 inserted.has(task.id) || task.id === capturedId ? "insert" : false
               }

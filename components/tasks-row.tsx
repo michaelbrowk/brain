@@ -185,6 +185,11 @@ export interface TasksRowProps {
   pageTitle?: string;
   /** Play the arrival: the morning entrance, or a row inserted afterwards. */
   entrance?: { delay: number } | "insert" | false;
+  /** What the row's own travel answers to. Left out, every render measures it.
+   *  A list inside something that travels itself names its own order here: a
+   *  row that also measured its tile's travel made the journey twice, and for
+   *  a tenth of a second hung below the tile it belongs to. */
+  travelOn?: string;
   onSelect: (id: string) => void;
   /** ⌘⏎ moves the capsule on at once and the fold plays behind it. */
   onSelectNext: (afterId: string) => void;
@@ -234,6 +239,7 @@ export function TasksRow({
   showCategory = false,
   pageTitle,
   entrance = false,
+  travelOn,
   onSelect,
   onSelectNext,
   onExpand,
@@ -553,6 +559,7 @@ export function TasksRow({
       // is the row's own and a size animation would stretch the words inside
       // it. Reduced motion moves it with no spring at all, which is a reflow.
       layout={reduce ? false : "position"}
+      layoutDependency={travelOn}
       initial={arrival}
       // The arrival's opacity and nothing else: the sink's fade is one node in.
       animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, height: "auto" }}

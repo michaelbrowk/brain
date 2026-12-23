@@ -177,6 +177,10 @@ per hint, in the order the tables below use them:
 | `create_app_page` | write keeps repeats local |
 | `write_app_page` | write keeps idempotent local |
 | `read_app_page` | read keeps idempotent local |
+| `list_home_widgets` | read keeps idempotent local |
+| `write_home_widget` | write keeps idempotent local |
+| `delete_home_widget` | write keeps idempotent local |
+| `set_home_headline` | write keeps idempotent local |
 
 Two rows carry a note the four words cannot.
 
@@ -264,6 +268,22 @@ as an argument: widening what an app's frame may write is the owner's business,
 not a rebuild's. Assets left out are kept and an empty array clears them. To
 change the description the owner reads, use `write_page` on the app page, which
 also answers the `app` map like any other page read.
+
+## Home
+
+An agent can put a tile on the owner's Home by describing it: a title, a size
+and up to five blocks, which Brain draws. `docs/home-widgets.md` is the whole of
+it, with examples. Read it before the first one.
+
+| Tool | Scope | Inputs | Answers | Refuses |
+| --- | --- | --- | --- | --- |
+| `list_home_widgets` | | none | `{ headline, widgets, pinned, hidden, limit }` | `store_failed` |
+| `write_home_widget` | `brain:write` | `id`, `title`, `size`, `blocks`, `background?`, `picture?`, `relevance?`, `hours?`, `ttlHours?` | `{ id, expires, hidden }`, where `hidden` says the owner has put this tile away | `not_found` for a page or a task that is not there, `too_large` for a tile that would not fit or a file over 8 KB, `too_many` past 12, `bad_request` |
+| `delete_home_widget` | `brain:write` | `id` | `{ ok: true }` | `not_found` |
+| `set_home_headline` | `brain:write` | `text` or `null`, `ttlHours?` | `{ ok: true }` | `bad_request` |
+
+Pinning and hiding are the owner's, and there is no tool for either. The three
+writes are in the activity log and do not ring the bell.
 
 ## Tasks
 

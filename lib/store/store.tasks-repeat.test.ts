@@ -7,6 +7,7 @@ import { Store } from "./store";
 import { brainEvents } from "./events";
 import { doneDayOf, listOf, logbookRows } from "../tasks/lists";
 import type { TaskRepeat, TaskView } from "../tasks/model";
+import { nextMillisecond } from "@/test/next-millisecond";
 
 /** ONE OPEN INSTANCE, THROUGH THE REAL STORE.
  *
@@ -78,13 +79,6 @@ function openInstances(s: Store, id: string, today: string): number {
   return s
     .listTasks(today, UTC)
     .filter((task) => task.id === id && !task.done).length;
-}
-
-/** The Logbook orders and names completions by their millisecond, and a fast
- *  disk finishes two writes inside one. */
-async function nextMillisecond(): Promise<void> {
-  const now = Date.now();
-  await vi.waitUntil(() => Date.now() > now, { interval: 1 });
 }
 
 afterEach(() => {

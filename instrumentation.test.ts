@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   ensure: vi.fn<(root: string) => Promise<void>>(),
   scheduleUpdateChecks: vi.fn(),
   scheduleReminderScans: vi.fn(),
+  scheduleCodex: vi.fn(),
   tellMail: vi.fn<() => Promise<boolean>>(),
   startMailChangeFeed: vi.fn(),
 }));
@@ -29,6 +30,7 @@ vi.mock("./lib/update-check", () => ({
 vi.mock("./lib/reminders/scheduler", () => ({
   scheduleReminderScans: mocks.scheduleReminderScans,
 }));
+vi.mock("./lib/codex/run", () => ({ scheduleCodex: mocks.scheduleCodex }));
 vi.mock("./lib/mail/module-sync", () => ({
   tellMailServiceAboutModules: mocks.tellMail,
 }));
@@ -48,6 +50,7 @@ describe("register", () => {
     mocks.ensure.mockReset().mockResolvedValue(undefined);
     mocks.scheduleUpdateChecks.mockReset();
     mocks.scheduleReminderScans.mockReset();
+    mocks.scheduleCodex.mockReset();
     mocks.tellMail.mockReset().mockResolvedValue(true);
     mocks.startMailChangeFeed.mockReset();
   });
@@ -56,6 +59,7 @@ describe("register", () => {
     await register();
 
     expect(mocks.scheduleReminderScans).toHaveBeenCalledOnce();
+    expect(mocks.scheduleCodex).toHaveBeenCalledOnce();
     expect(mocks.startMailChangeFeed).toHaveBeenCalledOnce();
   });
 

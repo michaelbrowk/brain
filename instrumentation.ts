@@ -35,6 +35,12 @@ export async function register() {
   const { scheduleReminderScans } = await import("./lib/reminders/scheduler");
   scheduleReminderScans();
 
+  // Codex on Home. Off under NODE_ENV=test; otherwise a look once a minute at
+  // whether one of its three daily times has passed, which reads one small
+  // file and stops there until the owner has connected Codex in Settings.
+  const { scheduleCodex } = await import("./lib/codex/run");
+  scheduleCodex();
+
   // The mail change feed: one long poll against the mail service whose
   // answers reach open tabs as `mail` events. Off under NODE_ENV=test; it
   // sleeps while Mail is switched off and stops with the SSE streams. Not

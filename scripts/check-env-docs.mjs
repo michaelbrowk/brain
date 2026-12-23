@@ -19,7 +19,7 @@ const AMBIENT = new Set([
   "LISTEN_FDNAMES",
 ]);
 
-const SOURCE_DIRECTORIES = ["app/", "lib/", "scripts/", "ops/", "components/", "workers/"];
+const SOURCE_DIRECTORIES = ["app/", "lib/", "scripts/", "ops/", "components/", "workers/", "codex-service/"];
 // The repository root itself, which holds next.config.ts, playwright.config.ts
 // and instrumentation.ts. Scanning only directories left those invisible, and
 // next.config.ts's BRAIN_DIST_DIR was undocumented the whole time because of

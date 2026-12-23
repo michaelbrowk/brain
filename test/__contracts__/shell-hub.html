@@ -227,9 +227,17 @@
 <main tabindex="-1" data-dialog-focus-fallback="true" class="brain-main flex min-w-0 flex-1 flex-col outline-none">
 <div class="brain-page-scroll flex-1 overflow-y-auto overflow-x-clip">
 <div>
-<div class="brain-page-top mx-auto max-w-[720px] px-5 pb-40 md:px-6">
+<div class="brain-home">
+<div aria-hidden="true" class="brain-home-sky" data-part="morning">
+</div>
+<div class="brain-home-column brain-page-top">
+<header class="brain-home-head">
+<div>
+<h1>Thursday, 20 August</h1>
+</div>
+</header>
 <div class="relative">
-<label class="field ">
+<label class="field brain-home-capture">
 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
 <g fill="none" stroke="currentColor" stroke-width="1.5">
 <path stroke-linecap="round" d="M22 10.5V12c0 4.714 0 7.071-1.465 8.535C19.072 22 16.714 22 12 22s-7.071 0-8.536-1.465C2 19.072 2 16.714 2 12s0-7.071 1.464-8.536C4.93 2 7.286 2 12 2h1.5">
@@ -242,11 +250,70 @@
 <button type="button" data-hub-capture-task="true" disabled="" title="New task" class="rounded-xs px-1.5 py-0.5 text-[12px] text-ink-2 transition-colors hover:bg-fill-hover disabled:pointer-events-none disabled:text-ink-3">Task</button>
 </label>
 </div>
-<section class="mt-8" data-hub-today="true">
-<button type="button" data-hub-today-open="true" class="text-h3 -mx-2 mb-1.5 rounded-sm px-2 py-0.5 text-left text-ink transition-colors hover:bg-fill-hover">Today</button>
+<div class="brain-home-grid" data-home-widgets="true">
+<div class="brain-widget" data-widget="calendar" data-size="small" data-tone="card">
+<div class="brain-calendar" role="img" aria-label="20 August">
+<p class="brain-calendar-month">August</p>
+<div class="brain-calendar-grid">
+<span data-head="true">M</span>
+<span data-head="true">T</span>
+<span data-head="true">W</span>
+<span data-head="true">T</span>
+<span data-head="true">F</span>
+<span data-head="true">S</span>
+<span data-head="true">S</span>
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span>
+</span>
+<span data-weekend="">1</span>
+<span data-weekend="">2</span>
+<span>3</span>
+<span>4</span>
+<span>5</span>
+<span>6</span>
+<span>7</span>
+<span data-weekend="">8</span>
+<span data-weekend="">9</span>
+<span>10</span>
+<span>11</span>
+<span>12</span>
+<span>13</span>
+<span>14</span>
+<span data-weekend="">15</span>
+<span data-weekend="">16</span>
+<span>17</span>
+<span>18</span>
+<span>19</span>
+<span data-today="">20</span>
+<span>21</span>
+<span data-weekend="">22</span>
+<span data-weekend="">23</span>
+<span>24</span>
+<span>25</span>
+<span>26</span>
+<span>27</span>
+<span>28</span>
+<span data-weekend="">29</span>
+<span data-weekend="">30</span>
+<span>31</span>
+</div>
+</div>
+</div>
+<div class="brain-widget" data-widget="today" data-size="medium" data-tone="card">
+<section class="brain-widget-content" data-hub-today="true">
+<button type="button" data-hub-today-open="true" class="brain-today-title">
+<span>Today</span>
+</button>
 <ul class="brain-tasks-rows brain-hub-tasks">
 </ul>
-<div class="px-2 py-5">
+<div class="brain-widget-empty">
 <div class="flex flex-col items-center justify-center gap-1.5 text-center brain-hub-empty">
 <svg width="20" height="20" viewBox="0 0 24 24" class="text-ink-3" aria-hidden="true">
 <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5">
@@ -261,9 +328,11 @@
 </div>
 </div>
 </section>
-<div class="mt-8">
-<p class="text-h3 pb-1.5 text-ink">Since this device was last open</p>
-<div class="flex flex-col items-center justify-center gap-1.5 text-center px-2 py-5">
+</div>
+<div class="brain-widget" data-widget="recent" data-size="medium" data-tone="card">
+<section class="brain-widget-content" data-hub-recent="true">
+<h2 class="brain-widget-label">Since this device was last open</h2>
+<div class="flex flex-col items-center justify-center gap-1.5 text-center brain-widget-empty">
 <svg width="20" height="20" viewBox="0 0 24 24" class="text-ink-3" aria-hidden="true">
 <g fill="none" stroke="currentColor" stroke-width="1.5">
 <circle cx="12" cy="12" r="10">
@@ -274,6 +343,9 @@
 </svg>
 <p class="text-[13px] text-ink-2">Nothing changed this week</p>
 <p class="max-w-[28ch] text-[12px] leading-snug text-ink-3">Last change 19d ago</p>
+</div>
+</section>
+</div>
 </div>
 </div>
 </div>

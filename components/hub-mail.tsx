@@ -85,7 +85,7 @@ interface MailBlockData {
   readonly accounts: readonly string[];
 }
 
-type MailBlockState =
+export type MailBlockState =
   /** The accounts are not known yet, so neither is whether this block exists. */
   | { readonly kind: "unknown" }
   /** No account is connected: an absent control takes its chrome with it. */
@@ -99,11 +99,13 @@ export interface HubMailProps {
   client?: Pick<MailSurfaceClient, "loadAccounts" | "listThreads">;
 }
 
-export function HubMail({
-  onOpenMail,
-  client = defaultMailSurfaceClient,
-}: HubMailProps) {
-  const reduce = useReducedMotion() ?? false;
+/** The block's data, apart from its drawing: Home places the mail widget by
+ *  who is waiting, so it has to hold the answer the widget draws. `enabled` is
+ *  the Mail module, and off it asks nothing. */
+export function useHubMail(
+  enabled: boolean,
+  client: NonNullable<HubMailProps["client"]> = defaultMailSurfaceClient,
+): MailBlockState {
   const [state, setState] = useState<MailBlockState>({ kind: "unknown" });
   const alive = useRef(true);
   // Events make reads frequent enough to overlap, and an older answer landing
@@ -212,6 +214,7 @@ export function HubMail({
   }, [client]);
 
   useEffect(() => {
+    if (!enabled) return;
     alive.current = true;
     // Off the commit, the way the visit marker at the head of Home reads its
     // own storage: the first paint belongs to the tree and the tasks, which
@@ -252,8 +255,28 @@ export function HubMail({
       window.removeEventListener(MAIL_CHANGED_EVENT, onMailChanged);
       if (due !== null) clearTimeout(due);
     };
-  }, [revalidate]);
+  }, [enabled, revalidate]);
 
+  return state;
+}
+
+/** How many people are waiting, for the order Home stands its widgets in. */
+export function unreadPeopleOf(state: MailBlockState): number {
+  return state.kind === "ready" ? state.data.people.length : 0;
+}
+
+export function HubMail({ onOpenMail, client }: HubMailProps) {
+  return <HubMailView state={useHubMail(true, client)} onOpenMail={onOpenMail} />;
+}
+
+export function HubMailView({
+  state,
+  onOpenMail,
+}: {
+  state: MailBlockState;
+  onOpenMail: () => void;
+}) {
+  const reduce = useReducedMotion() ?? false;
   if (state.kind === "unknown" || state.kind === "absent") return null;
 
   const enter = (index: number) => ({
@@ -265,12 +288,12 @@ export function HubMail({
   });
 
   return (
-    <section className="mt-8" data-hub-mail>
+    <section className="brain-widget-content" data-hub-mail>
       <button
         type="button"
         data-hub-mail-open
         onClick={onOpenMail}
-        className="text-h3 -mx-2 mb-1.5 rounded-sm px-2 py-0.5 text-left text-ink transition-colors hover:bg-fill-hover"
+        className="brain-widget-label"
       >
         Mail
       </button>
@@ -305,10 +328,17 @@ function MailBlockBody({
   const quiet =
     data.people.length === 0 && digest === null && data.unreachable.length === 0;
   let index = 0;
+  // THREE LINES IS THE WHOLE TILE. A mailbox that did not answer and the pile
+  // each take one when they exist, and people take what is left.
+  const people = data.people.slice(
+    0,
+    PEOPLE_ROWS - (data.unreachable.length > 0 ? 1 : 0) - (digest !== null ? 1 : 0),
+  );
+  const unreachable = data.unreachable.join(", ");
 
   return (
     <>
-      {data.people.map((row) => (
+      {people.map((row) => (
         <motion.div key={`${row.accountId}:${row.threadId}`} {...enter(index++)}>
           <HubRow
             data-hub-mail-row
@@ -330,20 +360,20 @@ function MailBlockBody({
         </motion.div>
       ))}
 
-      {data.unreachable.map((address) => (
-        <motion.div key={address} {...enter(index++)}>
+      {unreachable !== "" && (
+        <motion.div {...enter(index++)}>
           <HubRow
             data-hub-mail-row
             data-hub-mail-unreachable
             glyph={<Icon name="cloud-cross" size={16} className="text-ink-3" />}
             onClick={onOpenMail}
           >
-            <span className="min-w-0 flex-1 truncate text-[14px] text-ink-2">
-              {`Couldn't reach ${address}`}
+            <span className="min-w-0 flex-1 truncate text-[14px] text-ink-2" title={unreachable}>
+              {`Couldn't reach ${unreachable}`}
             </span>
           </HubRow>
         </motion.div>
-      ))}
+      )}
 
       {digest !== null && (
         <motion.div {...enter(index++)}>
@@ -364,7 +394,7 @@ function MailBlockBody({
       )}
 
       {quiet && (
-        <motion.div {...enter(0)} className="px-2 py-5">
+        <motion.div {...enter(0)} className="brain-widget-empty">
           <Empty icon="letter-linear" title="Inbox is quiet" />
         </motion.div>
       )}

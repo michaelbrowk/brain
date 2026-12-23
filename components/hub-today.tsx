@@ -20,7 +20,7 @@ import { useMemo } from "react";
 import { DUR, EASE_OUT, SPRING_PANEL } from "@/lib/motion";
 import { useTaskActions } from "./tasks-actions";
 import { useTasks } from "./tasks-client";
-import { countsFor, headerLabel, sectionsFor, type TaskCounts } from "./tasks-lists";
+import { countsFor, sectionsFor, type TaskCounts } from "./tasks-lists";
 import { TasksRow } from "./tasks-row";
 import { Empty } from "./ui/empty";
 import type { ToastOptions } from "./ui/primitives";
@@ -29,20 +29,15 @@ import type { ToastOptions } from "./ui/primitives";
  *  head of Home into the first row of this block. */
 export const HUB_CAPTURE_FLIGHT_ID = "hub-capture-flight";
 
-/** Five, and the sixth collapses. A dashboard is a report, and a report that
- *  runs past a screen has stopped being one. Five OPEN rows: what is still
- *  owed is what the block is for, and a reader who finished five things would
- *  otherwise open Home to five struck-through rows with the whole of the day's
- *  work folded into "All today". */
-const HOME_ROWS = 5;
+/** Five rows is what the large tile holds, and two what the medium one does.
+ *  Open rows take them first, because what is still owed is what the block is
+ *  for; the day's completions fill whatever is left. */
+export const HOME_ROWS = 5;
+export const HOME_ROWS_MEDIUM = 2;
 
-/** And three of the day's completions under them, at most. Some is progress
- *  and all of it is a logbook, which is a list of its own. */
-const HOME_DONE_ROWS = 3;
-
-/** The row the flight lands in, before the real one takes its place: 36 tall
- *  on the desktop rhythm, the height a task capsule is. */
-const FLIGHT_ROW_PX = 36;
+/** The row the flight lands in, before the real one takes its place: the
+ *  height a task capsule is in the tile (`--task-capsule` on Home). */
+const FLIGHT_ROW_PX = 58;
 
 const TODAY_VIEW = { kind: "list", list: "today" } as const;
 
@@ -66,6 +61,8 @@ export interface HubTodayProps {
    *  states stacked read as two screens, and the teaching screen is the one
    *  that teaches. */
   notebookEmpty?: boolean;
+  /** How many rows the tile has room for. */
+  rows?: number;
 }
 
 export function HubToday({
@@ -76,6 +73,7 @@ export function HubToday({
   capturedId = null,
   pageTitleOf,
   notebookEmpty = false,
+  rows = HOME_ROWS,
 }: HubTodayProps) {
   const reduce = useReducedMotion() ?? false;
   const state = useTasks(refreshToken);
@@ -118,16 +116,11 @@ export function HubToday({
   const waiting = drawn.filter(
     (row) => flight === null || row.task.id !== capturedId,
   );
-  // THE FIVE SLOTS ARE FIVE OPEN ROWS, and the day's completions sit under
-  // them rather than inside them. Home does not group, so "under" is the whole
-  // block: a flat list, still-to-do first, struck-through after.
+  // OPEN FIRST, THEN WHAT WAS FINISHED, in however many rows the tile has.
   const visible = [
-    ...waiting.filter((row) => !row.task.done).slice(0, HOME_ROWS),
-    ...waiting.filter((row) => row.task.done).slice(0, HOME_DONE_ROWS),
-  ];
-  // What the block is not showing, whichever of the two ran over.
-  const hidden = waiting.length - visible.length;
-
+    ...waiting.filter((row) => !row.task.done),
+    ...waiting.filter((row) => row.task.done),
+  ].slice(0, open === 0 ? rows - 1 : rows); // the last line is "Done for today"
   // The clock is read on mount, so the server's HTML and the first client
   // render both have no day. A block that guessed one would draw an empty
   // state over a list it has not seen.
@@ -139,14 +132,16 @@ export function HubToday({
   if (notebookEmpty && state.tasks.length === 0 && flight === null) return null;
 
   return (
-    <section className="mt-8" data-hub-today>
+    <section className="brain-widget-content" data-hub-today>
+      {/* The way to what does not fit: the head opens the list, and its
+          number is everything open today rather than the rows drawn. */}
       <button
         type="button"
         data-hub-today-open
         onClick={onOpenTasks}
-        className="text-h3 -mx-2 mb-1.5 rounded-sm px-2 py-0.5 text-left text-ink transition-colors hover:bg-fill-hover"
+        className="brain-today-title"
       >
-        Today
+        <span>Today</span>
         {open > 0 && (
           /* The number crossfades where the sidebar chip and the column's
              group header do, and for the same reason: a completion moves it
@@ -155,13 +150,13 @@ export function HubToday({
             <motion.span
               key={open}
               data-hub-count
-              className="tabular-nums text-ink-3"
+              className="brain-today-count"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: reduce ? 0 : DUR.fast } }}
               transition={{ duration: reduce ? 0 : DUR.fast }}
             >
-              {headerLabel("", open)}
+              {open}
             </motion.span>
           </AnimatePresence>
         )}
@@ -235,32 +230,13 @@ export function HubToday({
 
       {open === 0 && flight === null && (
         <motion.div
-          /* Left-aligned onto the column's own rule, not centred on the page:
-             Home is a left-aligned column and a centred card inside it is the
-             one place the block breaks its own alignment. */
-          className="px-2 py-5"
+          className="brain-widget-empty"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: reduce ? 0 : DUR.base, ease: EASE_OUT }}
         >
           <Empty {...emptyForHome(counts)} className="brain-hub-empty" />
         </motion.div>
-      )}
-
-      {hidden > 0 && (
-        <button
-          type="button"
-          data-hub-today-all
-          onClick={onOpenTasks}
-          className="-mx-2 mt-1 rounded-sm px-2 py-1.5 text-[12px] text-ink-3 transition-colors hover:bg-fill-hover hover:text-ink-2"
-        >
-          {/* NO SECOND NUMBER. The header above already says what is open
-              today, which is the number a reader is asking for; this link
-              said how many rows the day holds in all, and the two sat over a
-              block that paints a third count of its own. It is a way through
-              to the list, and a way through does not need a tally. */}
-          All today
-        </button>
       )}
     </section>
   );

@@ -87,7 +87,7 @@ async function settle() {
 async function mount(
   tasks: TaskView[],
   extra: (url: string) => Response | null = () => null,
-  props: { notebookEmpty?: boolean } = {},
+  props: { notebookEmpty?: boolean; rows?: number } = {},
 ) {
   token += 1;
   apiFetchMock.mockImplementation(async (input) => {
@@ -181,34 +181,14 @@ describe("the Today block on Home", () => {
    *  its own and together they read as a contradiction with nothing to say
    *  which was which. The header keeps the open count, because that is the
    *  one number a reader is asking for; the link stops carrying a second. */
-  it("collapses row six and beyond into a link that carries no number", async () => {
-    await mount([
-      task("one"),
-      task("two"),
-      task("three"),
-      task("four"),
-      task("five"),
-      task("six"),
-      task("seven"),
-    ]);
-
-    const more = host.querySelector<HTMLButtonElement>("[data-hub-today-all]");
-    expect(more?.textContent).toBe("All today");
-
-    await act(async () => more?.click());
-    expect(opened).toEqual(["tasks"]);
-  });
-
-  /** THE FIVE SLOTS ARE FIVE OPEN ROWS. A completion stays in its list for the
-   *  day, and a block whose window was shared with the day's work would show a
-   *  reader who finished five things five struck-through rows with everything
-   *  still owed folded into "All today". */
-  it("fills the five from what is still open, and puts the day's work under it", async () => {
+  /** The tile holds five lines. A completion stays in its list for the day, so
+   *  open rows take the lines first: a reader who finished five things must
+   *  not open Home to five struck rows with everything still owed off it. */
+  it("fills its rows from what is still open, and counts what does not fit", async () => {
     // Ids, because every fixture here shares one `created` and the derive's
-    // last key is the id: a1 to a6 open, z1 and z2 finished this morning.
+    // last key is the id: a1 to a6 open, z1 finished this morning.
     await mount([
       task("z1", { done: true, doneAt: `${TODAY}T08:00:00.000Z` }),
-      task("z2", { done: true, doneAt: `${TODAY}T09:00:00.000Z` }),
       task("a1"),
       task("a2"),
       task("a3"),
@@ -217,40 +197,31 @@ describe("the Today block on Home", () => {
       task("a6"),
     ]);
 
-    expect(titles()).toEqual(["a1", "a2", "a3", "a4", "a5", "z1", "z2"]);
-    // The count is what is owed, and the overflow names what is not drawn.
-    // THE HEADER IS THE OPEN COUNT and the link is a way through, not a
-    // second tally: six still owed, five of them drawn, the day's two
-    // completions under them.
-    expect(header()).toBe("Today · 6");
-    expect(host.querySelector("[data-hub-today-all]")?.textContent).toBe("All today");
+    expect(titles()).toEqual(["a1", "a2", "a3", "a4", "a5"]);
+    expect(header()).toBe("Today6");
   });
 
-  it("takes at most three of the day's completions, because the rest is a logbook", async () => {
+  it("puts the day's work under what is open while there is room", async () => {
     await mount([
       task("d1", { done: true, doneAt: `${TODAY}T05:00:00.000Z` }),
       task("d2", { done: true, doneAt: `${TODAY}T06:00:00.000Z` }),
-      task("d3", { done: true, doneAt: `${TODAY}T07:00:00.000Z` }),
-      task("d4", { done: true, doneAt: `${TODAY}T08:00:00.000Z` }),
       task("one"),
     ]);
-
-    expect(titles()).toEqual(["one", "d1", "d2", "d3"]);
-    expect(host.querySelector("[data-hub-today-all]")?.textContent).toBe("All today");
+    expect(titles()).toEqual(["one", "d1", "d2"]);
   });
 
-  it("draws no overflow row while everything today fits", async () => {
-    await mount([task("one"), task("two")]);
-    expect(host.querySelector("[data-hub-today-all]")).toBeNull();
+  it("draws two rows in the medium tile", async () => {
+    await mount([task("a1"), task("a2"), task("a3")], undefined, { rows: 2 });
+    expect(titles()).toEqual(["a1", "a2"]);
+    expect(header()).toBe("Today3");
   });
 
-  it("renders the header as 'Today · 4' with a tabular count", async () => {
+  it("counts what is open today in the header, which opens the list", async () => {
     await mount([task("one"), task("two"), task("three"), task("four")]);
 
-    expect(header()).toBe("Today · 4");
+    expect(header()).toBe("Today4");
     const count = host.querySelector<HTMLElement>("[data-hub-count]");
-    expect(count?.className).toContain("tabular-nums");
-    expect(count?.className).toContain("text-ink-3");
+    expect(count?.textContent).toBe("4");
 
     await act(async () => host.querySelector<HTMLButtonElement>("[data-hub-today-open]")?.click());
     expect(opened).toEqual(["tasks"]);
@@ -272,7 +243,7 @@ describe("the Today block on Home", () => {
         task: { ...task("one"), done: true, doneAt: NOON.toISOString() },
       });
     });
-    expect(header()).toBe("Today · 2");
+    expect(header()).toBe("Today2");
 
     // The press ticks the box at once; nothing is sent for 1300ms.
     await act(async () => boxes()[0]?.click());
@@ -288,7 +259,7 @@ describe("the Today block on Home", () => {
     // The report follows the 2xx, never the press.
     expect(toasts.at(-1)?.title).toBe("Completed");
     expect(toasts.at(-1)?.options?.actionLabel).toBe("Undo");
-    expect(header()).toBe("Today · 1");
+    expect(header()).toBe("Today1");
     expect(host.querySelectorAll('.brain-task-row[data-done]')).toHaveLength(1);
     expect(host.querySelectorAll('[data-done] .brain-task-caption')).toHaveLength(0);
   });
@@ -308,7 +279,7 @@ describe("the Today block on Home", () => {
 
     expect(toasts.at(-1)?.title).toBe("The notebook is busy");
     expect(toasts.at(-1)?.options?.urgent).toBe(true);
-    expect(header()).toBe("Today · 1");
+    expect(header()).toBe("Today1");
     expect(titles()).toEqual(["one"]);
   });
 
@@ -427,6 +398,6 @@ describe("the Today block on Home", () => {
       <HubToday refreshToken={token} onOpenTasks={() => {}} />,
     );
     expect(html).not.toContain("Nothing planned today");
-    expect(html).not.toContain("Today ·");
+    expect(html).not.toContain("data-hub-today");
   });
 });

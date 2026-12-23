@@ -1,16 +1,17 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
-import { DEFAULT_PAGE_ICON } from "@/lib/constants";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flattenPages } from "@/lib/home/pages";
+import { dayPartOf } from "@/lib/home/rank";
+import { headlineFor, overdueCount } from "@/lib/home/signals";
 import type { TreeNode } from "@/lib/store/types";
 import { DUR, EASE_OUT, SPRING_PANEL } from "@/lib/motion";
-import { HubMail } from "./hub-mail";
-import { HubRow } from "./hub-row";
-import { HUB_CAPTURE_FLIGHT_ID, HubToday } from "./hub-today";
-import { TaskRequestError, createTask, localDay, mutateTasks } from "./tasks-client";
-import { AiChip } from "./ui/ai-chip";
-import { Empty } from "./ui/empty";
+import { HomeWidgets } from "./home/home-widgets";
+import { PageRow } from "./home/recent-widget";
+import { HUB_CAPTURE_FLIGHT_ID } from "./hub-today";
+import { TaskRequestError, createTask, localDay, mutateTasks, useTasks } from "./tasks-client";
+import { countsFor, longDayLabel, openTodayCount } from "./tasks-lists";
 import { Field } from "./ui/field";
 import { Kbd, useShortcutTitle, type ToastOptions } from "./ui/primitives";
 import { formatAgo } from "@/lib/format-ago";
@@ -176,51 +177,17 @@ function clearQuickCapture(recordId: string): void {
   } catch {}
 }
 
-interface FlatPage {
-  id: string;
-  title: string;
-  icon?: string;
-  kind?: "app";
-  created: string;
-  updated: string;
-  updatedBy?: TreeNode["updatedBy"];
-  updatedByName?: string;
-  public?: boolean;
-}
-
-function flatten(tree: TreeNode[]): FlatPage[] {
-  const out: FlatPage[] = [];
-  const walk = (nodes: TreeNode[]) => {
-    for (const n of nodes) {
-      out.push({
-        id: n.id,
-        title: n.title,
-        icon: n.icon,
-        kind: n.kind,
-        created: n.created,
-        updated: n.updated,
-        updatedBy: n.updatedBy,
-        updatedByName: n.updatedByName,
-        public: n.public,
-      });
-      walk(n.children);
-    }
-  };
-  walk(tree);
-  return out;
-}
-
-const WEEK = 7 * 24 * 3600 * 1000;
+/** Away this long and coming back is a new arrival: Home may re-order. */
+const AWAY_MS = 10 * 60 * 1000;
 
 /** How long the captured words are in the air. `SPRING_PANEL` is 0.30, and
  *  the landing row is taken away only once the spring has had its time, so a
  *  fast route answer does not cut the flight in half. */
 const FLIGHT_MS = 300;
 
-/** The smart hub, the "/" landing: one column of blocks, in the order a day is
- *  read. The capture field at the head, then what is owed today, then what is
- *  waiting in mail, then what changed and where you left off, then what is
- *  public.
+/** The smart hub, the "/" landing: the day in a line, the capture field, and
+ *  a grid of widgets that stand in the order the hour calls for
+ *  (`lib/home/rank.ts`).
  *
  *  THREE SOURCES, NEVER ONE AGGREGATE REQUEST. The tree is already in the
  *  client, the tasks are a memory-index read this tab shares with the sidebar
@@ -259,7 +226,7 @@ export function Hub({
   const [localRecoveryAvailable, setLocalRecoveryAvailable] = useState(true);
   const [lastVisit, setLastVisit] = useState<number | null>(null);
   const [lastOpened, setLastOpened] = useState<string | null>(null);
-  const [activityExpanded, setActivityExpanded] = useState(false);
+  const [visit, setVisit] = useState(0);
   /** The words between the field and the Today block. `landed` flips one
    *  commit after the press, which is the commit that unmounts the element at
    *  the field and mounts it in the block: one `layoutId`, two positions, and
@@ -327,6 +294,21 @@ export function Hub({
       }
     });
     return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    let leftAt: number | null = null;
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") {
+        leftAt = Date.now();
+        return;
+      }
+      setNow(Date.now());
+      if (leftAt !== null && Date.now() - leftAt >= AWAY_MS) setVisit((count) => count + 1);
+      leftAt = null;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
   useEffect(() => {
@@ -458,34 +440,20 @@ export function Hub({
     return () => window.cancelAnimationFrame(frame);
   }, [flight]);
 
-  const pages = flatten(tree);
-  const nowMs = now ?? 0;
-  const fmtAgo = (iso: string) => (now ? formatAgo(iso, { compact: true }) : ""); // empty until mounted
-  const continuePage = lastOpened ? pages.find((p) => p.id === lastOpened) : null;
-  // Before the clock mounts (SSR + first client render) every page passes the
-  // week filter — gate the feed on the mounted clock so "Review all" never
-  // flashes a count of the whole tree. Hydration-safe: both renders see the
-  // same empty list.
-  const recent =
-    now === null
-      ? []
-      : pages.filter((p) => nowMs - new Date(p.updated).getTime() < WEEK);
-  const allActivity = recent
-    // Continue already draws this page, with the same title, time and
-    // author badge, so a second row would only repeat it.
-    .filter((p) => p.id !== continuePage?.id)
-    .sort((a, b) => (a.updated < b.updated ? 1 : -1));
-  const feed = activityExpanded ? allActivity : allActivity.slice(0, 5);
-  // The freshest page in the notebook, which the empty state below dates.
-  // ISO stamps sort as strings, the way the feed above sorts them.
-  const latestChange = pages.reduce<FlatPage | null>(
-    (latest, p) => (!latest || p.updated > latest.updated ? p : latest),
-    null,
-  );
-  const splitIdx = lastVisit
-    ? feed.findIndex((p) => new Date(p.updated).getTime() <= lastVisit)
-    : -1;
-  const shared = pages.filter((p) => p.public);
+  const pages = useMemo(() => flattenPages(tree), [tree]);
+  const shared = pages.filter((page) => page.public);
+  const taskState = useTasks(taskRefreshToken, onOpenTasks !== undefined);
+  const day = now === null ? null : localDay(new Date(now));
+  // Until the tasks have answered there is no line to say, and saying
+  // "Nothing due" first would be a guess that is corrected a moment later.
+  const headline =
+    day === null || taskState.day === null || taskState.loading || taskState.error
+      ? null
+      : headlineFor(
+          openTodayCount(taskState.tasks, day.today),
+          overdueCount(taskState.tasks, day.today),
+          countsFor(taskState.tasks, day.today, day.offsetMinutes).doneToday,
+        );
   const localRecoveryUnavailable =
     draft.length > 0 && !localRecoveryAvailable;
 
@@ -498,7 +466,25 @@ export function Hub({
   });
 
   return (
-    <div className="brain-page-top mx-auto max-w-[720px] px-5 pb-40 md:px-6">
+    <div className="brain-home">
+      {now !== null && (
+        <div aria-hidden className="brain-home-sky" data-part={dayPartOf(new Date(now).getHours())} />
+      )}
+      <div className="brain-home-column brain-page-top">
+      <header className="brain-home-head">
+        {day !== null && (
+          <motion.div {...enter(0)}>
+            {onOpenTasks && !taskState.error ? (
+              <>
+                <p>{longDayLabel(day.today)}</p>
+                <h1>{headline ?? "\u00a0"}</h1>
+              </>
+            ) : (
+              <h1>{longDayLabel(day.today)}</h1>
+            )}
+          </motion.div>
+        )}
+      </header>
       {/* NOTHING STANDS ABOVE THE CAPTURE FIELD, at any width. Home opened
           with up to three unread rows on a phone for one release, and the
           first thing on the page was the centre's list rather than the
@@ -510,6 +496,7 @@ export function Hub({
           the one destination that is not a page */}
       <motion.div {...enter(0)} className="relative">
         <Field
+          className="brain-home-capture"
           ref={inputRef}
           icon="pen-new-square"
           value={draft}
@@ -558,7 +545,7 @@ export function Hub({
           </span>
         )}
         {(capturePending || captureFailed || localRecoveryUnavailable) && (
-          <div className="mt-2 flex min-h-6 items-center gap-3 text-[12px] text-ink-3">
+          <div className="brain-home-status">
             <span
               role={
                 captureFailed || localRecoveryUnavailable ? "alert" : "status"
@@ -575,7 +562,7 @@ export function Hub({
                 type="button"
                 aria-label="Retry quick capture"
                 onClick={() => void submitCapture()}
-                className="rounded-xs border border-line px-2 py-1 text-ink-2 transition-colors hover:bg-fill-hover"
+                className="brain-home-retry"
               >
                 Retry
               </button>
@@ -584,29 +571,30 @@ export function Hub({
         )}
       </motion.div>
 
-      {/* What is owed today, then what is waiting. Both draw nothing at all
-          until they have an answer of their own: the tasks block before the
-          browser's clock has been read, the mail block where no account is
-          connected. So neither can put a heading over a question it has not
-          asked yet. */}
-      {onOpenTasks && (
-        <HubToday
-          refreshToken={taskRefreshToken}
-          onOpenTasks={onOpenTasks}
-          onToast={onToast}
+      {day !== null && now !== null && (
+        <HomeWidgets
+          pages={pages}
+          now={now}
+          visit={visit}
+          lastVisit={lastVisit}
+          lastOpened={lastOpened}
+          today={day.today}
+          taskRefreshToken={taskRefreshToken}
           flight={flight?.landed ? flight.text : null}
           capturedId={capturedId}
+          onSelect={onSelect}
+          onOpenTasks={onOpenTasks}
+          onOpenMail={onOpenMail}
+          onToast={onToast}
           pageTitleOf={pageTitleOf}
-          notebookEmpty={pages.length === 0}
         />
       )}
-      {onOpenMail && <HubMail onOpenMail={onOpenMail} />}
 
       {/* a brand-new notebook teaches the interface instead of claiming a
           "quiet week" that never happened. It is the ONE onboarding message
           on screen: the blocks above report state and teach nothing. */}
       {pages.length === 0 ? (
-        <motion.div {...enter(1)} className="mt-10">
+        <motion.div {...enter(1)} className="brain-home-teach">
           <p className="text-[14px] text-ink-2">
             Your notebook is empty. Capture a thought above, or:
           </p>
@@ -633,154 +621,21 @@ export function Hub({
           </p>
         </motion.div>
       ) : (
-        <>
-      {/* This timeline is based on this browser's local visit marker. Keep the
-          label honest: it is not cross-device activity tracking.
-
-          CONTINUE IS THE FIRST ROW HERE, not a block of its own. The page this
-          device was last on is a change like the others and was the shortest
-          section on the page, one heading over one row, and standing apart
-          it produced a contradiction the moment it was the only change of the
-          week: an empty state directly under a row dated a minute ago. Inside
-          the block the row IS the answer, and the empty state is drawn only
-          where there is no row at all.
-
-          The row carries who wrote the page last, because the feed drops it
-          (see allActivity) and this is then the only row the page has. With
-          one page shared with one visitor that is the whole of the Hub's
-          report, so dropping the author here would leave a visitor's edit
-          unattributed everywhere. */}
-      <motion.div {...enter(2)} className="mt-8">
-        <SectionLabel>Since this device was last open</SectionLabel>
-        {now !== null && feed.length === 0 && !continuePage && (
-          <Empty
-            icon="clock-circle-linear"
-            title="Nothing changed this week"
-            // The notebook is not empty here, since that state is the branch
-            // above, so a quiet week is not the whole story. Dating the last
-            // change says which of the two this is.
-            hint={
-              latestChange ? `Last change ${formatAgo(latestChange.updated)}` : undefined
-            }
-            className="px-2 py-5"
-          />
-        )}
-        {continuePage && (
-          <div data-hub-continue>
-            <Row
-              page={continuePage}
-              onSelect={onSelect}
-              actor={continuePage.updatedBy}
-              actorName={continuePage.updatedByName}
-              trailing={fmtAgo(continuePage.updated)}
-            />
-          </div>
-        )}
-        {feed.map((p, i) => (
-          <div key={p.id}>
-            {i === splitIdx && i > 0 && (
-              <div className="my-1.5 flex items-center gap-2 px-2">
-                <span className="h-px flex-1 bg-hair-soft" />
-                <span className="text-label text-ink-3">Last opened here</span>
-                <span className="h-px flex-1 bg-hair-soft" />
-              </div>
-            )}
-            <Row
-              page={p}
-              onSelect={onSelect}
-              isNew={lastVisit != null && new Date(p.created).getTime() > lastVisit}
-              actor={p.updatedBy}
-              actorName={p.updatedByName}
-              trailing={fmtAgo(p.updated)}
-            />
-          </div>
-        ))}
-        {now !== null && allActivity.length > 5 && (
-          <button
-            type="button"
-            aria-expanded={activityExpanded}
-            onClick={() => setActivityExpanded((expanded) => !expanded)}
-            className="-mx-2 mt-1 rounded-sm px-2 py-1.5 text-[12px] text-ink-3 transition-colors hover:bg-fill-hover hover:text-ink-2"
-          >
-            {activityExpanded ? "Show less" : `Review all (${allActivity.length})`}
-          </button>
-        )}
-      </motion.div>
-
-      {/* public surface audit */}
-      {shared.length > 0 && (
-        <motion.div {...enter(3)} className="mt-8">
-          <SectionLabel>Public</SectionLabel>
-          {shared.map((p) => (
-            <Row key={p.id} page={p} onSelect={onSelect} trailing={fmtAgo(p.updated)} />
-          ))}
-        </motion.div>
+        shared.length > 0 && (
+          <motion.div {...enter(3)} className="brain-home-public">
+            <h2 className="text-h3 pb-1.5 text-ink">Public</h2>
+            {shared.map((page) => (
+              <PageRow
+                key={page.id}
+                page={page}
+                onSelect={onSelect}
+                trailing={now === null ? undefined : formatAgo(page.updated, { compact: true })}
+              />
+            ))}
+          </motion.div>
+        )
       )}
-        </>
-      )}
+      </div>
     </div>
-  );
-}
-
-/* Section heading on paper: the H3 register (15/600), sentence case.
-   No inline padding: a HubRow pulls its hover capsule 8px out of the column
-   and pays it back as padding, so the row's own content sits on the column's
-   content edge. Anything that is not a capsule has to start there too, or the
-   column grows a second left rule 8px in — which is what it had. */
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <p className="text-h3 pb-1.5 text-ink">{children}</p>;
-}
-
-function Row({
-  page,
-  onSelect,
-  trailing,
-  isNew = false,
-  actor,
-  actorName,
-}: {
-  page: FlatPage;
-  onSelect: (id: string) => void;
-  trailing?: string;
-  isNew?: boolean;
-  actor?: "me" | "claude" | "visitor";
-  actorName?: string;
-}) {
-  return (
-    <HubRow
-      onClick={() => onSelect(page.id)}
-      glyph={page.icon ?? DEFAULT_PAGE_ICON}
-      trailing={trailing || undefined}
-    >
-      {isNew && (
-        <span
-          aria-label="new since your last visit"
-          className="size-1.5 shrink-0 rounded-full bg-ink"
-        />
-      )}
-      <span className="min-w-0 flex-1 truncate text-[14px] text-ink">{page.title}</span>
-      {page.kind === "app" && <AiChip />}
-      {actor === "claude" && (
-        <span className="shrink-0 rounded-xs border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-2">
-          Brain AI
-        </span>
-      )}
-      {/* A page carrying updatedBy: "visitor" with no name is something the
-          mint cannot produce and a hand-edited file can. The name is the
-          visitor's own text up to 40 characters, so the badge takes the
-          title's treatment and shrinks rather than pushing the row wide.
-          It is also capped: the title's flex basis is 0, which gives it a
-          shrink weight of 0, so without a cap the badge absorbs the whole
-          overflow and the title renders at zero width. The row's job is to
-          name the page; the name is the annotation. */}
-      {actor === "visitor" && (
-        <span
-          title={actorName ? `edited by ${actorName}` : undefined}
-          className="min-w-0 max-w-[45%] truncate rounded-xs border border-line px-1.5 py-0.5 text-[10px] text-ink-2"
-        >
-          {actorName ? `edited by ${actorName}` : "edited by a visitor"}
-        </span>
-      )}
-    </HubRow>
   );
 }

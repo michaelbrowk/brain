@@ -213,7 +213,7 @@ describe("the capture field's Task control", () => {
 
     // The record is already in this tab: the header counts it.
     expect(host.querySelector("[data-hub-today-open]")?.textContent).toBe(
-      "Today · 1",
+      "Today1",
     );
     // And there is exactly one set of words on screen, the flight's.
     expect(host.querySelectorAll(".brain-hub-flight-text")).toHaveLength(1);

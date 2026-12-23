@@ -291,6 +291,9 @@ describe("Shell DOM contract", () => {
     (
       globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
     ).IS_REACT_ACT_ENVIRONMENT = true;
+    // Home reads the reader's own hour for its sky and its order, so the
+    // baseline names a zone instead of taking the machine's.
+    vi.stubEnv("TZ", "UTC");
     vi.useFakeTimers({ now: NOW });
     localStorage.clear();
     apiFetchMock.mockReset();
@@ -345,6 +348,7 @@ describe("Shell DOM contract", () => {
     host.remove();
     window.history.replaceState(null, "", "/");
     vi.useRealTimers();
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 

@@ -32,7 +32,7 @@ export function HubRow({
     <button
       type="button"
       onClick={onClick}
-      className="-mx-2 flex h-10 w-[calc(100%+16px)] items-center gap-2.5 rounded-[var(--r-block)] px-2 text-left transition-colors hover:bg-blue-tint md:h-9"
+      className="brain-hub-row -mx-2 flex h-10 w-[calc(100%+16px)] items-center gap-2.5 rounded-[var(--r-block)] px-2 text-left transition-colors hover:bg-blue-tint md:h-9"
       {...rest}
     >
       <span className="grid size-5 shrink-0 place-items-center text-[15px] leading-none">

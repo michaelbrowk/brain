@@ -496,12 +496,12 @@ describe("mobile navigation surfaces", () => {
     expect(tab("home").getAttribute("aria-current")).toBe("page");
   });
 
-  it("opens Home at the capture field, with nothing above it, whatever the centre holds", async () => {
+  it("opens Home on the day and the capture field, whatever the centre holds", async () => {
     // WHAT THE PHONE'S SIGNAL IS NOW. Home used to open with up to three
     // unread rows, so the first thing on the page was the centre's list and
     // not the field. Push tells a phone something arrived, Mail's own block
-    // further down Home already names the new letters, and the field keeps
-    // the opening line it was built for.
+    // further down Home already names the new letters. Above the field stand
+    // the date and the day's headline, and nothing that can be pressed.
     const centre = [
       {
         id: "task-reminder:task-1:2026-09-15T13:00",
@@ -534,12 +534,14 @@ describe("mobile navigation surfaces", () => {
     expect(document.querySelectorAll("[data-hub-notification-row]")).toHaveLength(0);
     expect(document.body.textContent).not.toContain("Water the plants");
 
-    // and the field is what Home opens with, not merely what it holds
+    // the field is the first control Home has, under its own header only
     const column = document.querySelector(".brain-page-top") as HTMLElement;
     expect(column).not.toBeNull();
     const field = column.querySelector('input[aria-label="New thought"]');
     expect(field).not.toBeNull();
-    expect(column.firstElementChild?.contains(field as Node)).toBe(true);
+    expect(column.querySelector("a, button, input")).toBe(field);
+    expect(column.firstElementChild?.className).toBe("brain-home-head");
+    expect(column.children[1]?.contains(field)).toBe(true);
   });
 
   it("stands five slots, Home, Search, Tasks, Pages, Mail, and one New page beside them", async () => {

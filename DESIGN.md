@@ -376,14 +376,14 @@ Solar stays (`scripts/gen-icons.mjs` + `solar-icons.generated.ts`).
 1. **No glass on glass** — a second backdrop-filter inside glass.
 2. **No text over a backdrop-filter** — a blurred layer is never the ground under a paragraph, a table, a long list or anything editable. Which opaque ground a surface stands on is that surface's own decision: the editor and tables take paper, Mail takes the canvas and gives paper only to the HTML message (§13).
 3. **No hard edge** — no 1px line between chrome and scroll; only scroll-edge.
-4. **No shadow in paper** — shadows only on what floats.
+4. **No shadow in paper** — shadows only on what floats. Home's tiles float over the sky (§12, Home) and are the one exception on a content surface.
 5. **One ink-filled primary per surface**; yellow only as a transient handle or on a sticker; no blue fills, no coloured glass.
 6. **No per-row glass** — no backdrop-filter on rows, cards, cells, or inside lists > 20 items.
 7. **No edge-hugging chrome** — everything floating keeps the 12px inset.
 8. **No CSS transition for gestures** — anything dragged runs on springs from the current value.
 9. **No new type size** outside the registers, no fixed tracking.
 10. **No glass on share/print** — the public page and print are paper only.
-11. **No side stripes, no gradient text, no decorative cards** — carried over from v1.
+11. **No side stripes, no gradient text, no decorative cards** — carried over from v1. A Home tile is not decoration: it holds live content or it is not drawn.
 12. **No emoji/icon substitution** — never swap Solar for another set in one place.
 13. **No plus, cross or check inside a circle or a square** — the control already
     supplies the shape. A ring drawn inside a round button is a second shape for
@@ -462,6 +462,35 @@ Delivered in Phase 1. Styled by the `Components (v2)` block in `globals.css` (pl
 **A breadcrumb with one segment says nothing the page does not.** On a root page the crumb holds a single segment — the page's own icon and title, repeated a few centimeters above the icon and title on paper. It is not even a control there: the last segment is the current page, so it renders as text with `aria-current`, links nowhere and opens no menu. What it is instead is the only thing naming the page once the title has scrolled off. So it waits. `.brain-crumb-lone` (the class the topbar puts on a one-item crumb) is hidden at rest and materializes when `.brain-main` takes `data-title-out` — set by an IntersectionObserver on the title itself (`shell/page-head.tsx` → `useTitleReveal`), the scroll-edge atom's pattern from §7: off the scroll event path, and a flag on the DOM rather than in state, so crossing the line never re-renders the shell. The line is the scroller's own top, not the bottom of the pill band. Handing over at the pill band would put the same word in two places at once on a default page, where the pills cover a strip at the left and the document column runs to the right of them, so a title level with the pills is still on screen and still naming itself. But that argument holds only at the 720 measure: on a full-width page or a board the article takes the whole canvas and its text passes directly under the pills. The top edge is the line that is right in **both** layouts, which is why it is the line — and it made the handover exact in both directions on both breakpoints, and deleted a measurement and its resize listener along the way.
 
 Three things it does not do. It does not animate itself into existence: the arrival is the materialize canon of §6 (opacity + scale .96 → 1 over 220ms `--ease-out`, retraced in 120ms ease-in), opacity alone under reduced motion, and the reveal itself stays there — it carries the meaning, it is not decoration. It does not use opacity alone: hidden it is `visibility: hidden`, out of the accessibility tree and out of the tab order, and still holding its box, so the [Share] and [pin │ …] pills at the other end of the absolute layer never move and no gap opens under the scroll. And it does not touch a crumb that carries an ancestor — that one says something the title cannot, and is on screen throughout, on every page below the root.
+
+### Home — the sky and the tiles
+
+Home is the only surface that is neither paper nor glass. It is read at a
+glance, several times a day, so it borrows the grammar of a phone's widget
+screen: one ground, one kind of tile, one grid. Nothing here travels to another
+surface.
+
+- **The sky** (`.brain-home-sky`, `--sky-morning / -day / -evening / -night`) is
+  a still gradient behind the first screen that dissolves into paper. The
+  reader's own hour picks it: morning 5–11, day 11–17, evening 17–22, night the
+  rest. It is the ground for two lines, the date and the headline, in
+  `--home-on-sky`; every sky keeps both at **4.5:1 or better in both themes**.
+  It never animates and never carries a control's meaning.
+- **The tile** (`components/home/widget.tsx`, `.brain-widget`) is opaque
+  `--home-card` with `--home-shadow`, radius 26 with a continuous corner where
+  the browser has `corner-shape`. No blur, so ban 1 and ban 6 hold. Two tones
+  beside the plain one: the sticker's own paper, and a page's cover with a
+  scrim under its title. A tile brings no colour and no icon of its own.
+- **The grid** is four columns, two below 720px of container. Small is 1×1,
+  medium 2×1, large 2×2. Row height is fixed because a tile holds a counted
+  number of lines; what does not fit is behind the tile's own press. An odd
+  small tile grows to medium, so there is no hole.
+- **The order** (`lib/home/rank.ts`) is arithmetic, not a model: what kind of
+  tile, what hour, what is overdue. It is worked out on arrival and held until
+  the reader leaves or comes back after ten minutes. A tile may grow while Home
+  is open and never moves or shrinks under a hand.
+- **An empty tile is absent.** No mail account, no mail tile; nothing stalled,
+  no Untouched. Today is the exception, because its empty state is an answer.
 
 ## 13. Mail — the three-pane surface (P5)
 

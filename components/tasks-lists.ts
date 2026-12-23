@@ -288,6 +288,11 @@ export function longDayLabel(day: string): string {
   }`;
 }
 
+/** `September`: the head of Home's month. */
+export function monthNameOf(day: string): string {
+  return MONTHS_LONG[Number(day.slice(5, 7)) - 1] as string;
+}
+
 /** THE WORD A FIELD IS NAMED BY.
  *
  *  What a When chip says, and the same five answers wherever a picked value

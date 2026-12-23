@@ -552,6 +552,22 @@ describe("Store", () => {
     expect(latestStoreEventSequence()).toBe(sequenceBefore + 1);
   });
 
+  it("carries the first written sticker's words in the tree, and nothing for a blank one", async () => {
+    const { s } = await tmpStore();
+    const noted = await s.createPage(null, "Noted");
+    const blank = await s.createPage(null, "Blank");
+    await s.updateMeta(noted.id, {
+      stickers: [
+        { id: "s1", x: 0, y: 0, text: "  " },
+        { id: "s2", x: 0, y: 0, text: " Call back " },
+      ],
+    });
+    await s.updateMeta(blank.id, { stickers: [{ id: "s3", x: 0, y: 0, text: "" }] });
+    const tree = s.getTree();
+    expect(tree.find((node) => node.id === noted.id)?.sticker).toBe("Call back");
+    expect(tree.find((node) => node.id === blank.id)?.sticker).toBeUndefined();
+  });
+
   it("does not stamp, persist, or emit on a no-op metadata patch", async () => {
     const { s, root } = await tmpStore();
     const created = await s.createPage(null, "Quiet", { icon: "🌱" });

@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { atomicWrite } from "../store/atomic";
 import { assertInRoot } from "../store/paths";
+import { readMatter } from "../store/read-matter";
 import { LOGBOOK_WINDOW_DAYS } from "./lists";
 import {
   TASK_ID_RE,
@@ -170,7 +171,7 @@ async function readTaskFile(
 
   let data: unknown;
   try {
-    data = readFrontmatter(raw).data;
+    data = readMatter(raw).data;
   } catch (error) {
     skip(name, error instanceof Error ? error.message : "invalid YAML");
     return null;
@@ -199,7 +200,7 @@ function skip(name: string, reason: string): void {
 export async function readTaskBody(root: string, id: string): Promise<string> {
   const file = taskFilePath(root, id);
   try {
-    const content = readFrontmatter(await fs.readFile(file, "utf8")).content;
+    const content = readMatter(await fs.readFile(file, "utf8")).content;
     // A record written with no body still ends in the newline the frontmatter
     // delimiter needs, and whitespace on its own is not somebody's writing.
     return content.trim() === "" ? "" : content;
@@ -224,7 +225,7 @@ export async function writeTaskFile(
   const file = taskFilePath(root, task.id);
   let kept = "";
   try {
-    kept = readFrontmatter(await fs.readFile(file, "utf8")).content;
+    kept = readMatter(await fs.readFile(file, "utf8")).content;
   } catch (error) {
     // Only a file that is not there yet. A file that IS there and cannot be
     // read or parsed is somebody's hand edit: the index is built once, so a
@@ -313,12 +314,4 @@ export function logbookWindowStart(
   const month = Number(today.slice(5, 7));
   const day = Number(today.slice(8, 10));
   return new Date(Date.UTC(year, month - 1, day - days)).toISOString().slice(0, 10);
-}
-
-/** gray-matter caches every distinct input string forever when called without
- *  options, one entry per saved revision for the life of the process. The
- *  options object is what turns that off, same as `lib/store/frontmatter.ts`. */
-function readFrontmatter(raw: string): { data: unknown; content: string } {
-  const { data, content } = matter(raw, { language: "yaml" });
-  return { data, content };
 }

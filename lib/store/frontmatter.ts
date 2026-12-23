@@ -2,16 +2,14 @@ import matter from "gray-matter";
 import type { PageMeta } from "./types";
 import { validAppMeta } from "../apps/model";
 import { canonicalPageMarkdown } from "../page-markdown";
+import { readMatter } from "./read-matter";
 
 /** Parse an index.md into (partial) metadata + body markdown. */
 export function parsePage(raw: string): {
   meta: Partial<PageMeta>;
   markdown: string;
 } {
-  // The options object is required: gray-matter caches every distinct input
-  // string forever when called without options, which leaks one entry per
-  // saved revision for the life of the process (audit 2026-08-19).
-  const { data, content } = matter(raw, { language: "yaml" });
+  const { data, content } = readMatter(raw);
   return {
     meta: data as Partial<PageMeta>,
     // strip only leading/trailing blank lines — the trailing file newline is a

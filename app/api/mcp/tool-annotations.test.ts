@@ -127,6 +127,12 @@ const TRUTH_TABLE: Record<string, string> = {
   create_app_page: "write keeps repeats local",
   write_app_page: "write keeps idempotent local",
   read_app_page: "read keeps idempotent local",
+  // Home. A widget is replaced under its own id and every version is in the
+  // notes folder's git history, so nothing here destroys.
+  list_home_widgets: "read keeps idempotent local",
+  write_home_widget: "write keeps idempotent local",
+  delete_home_widget: "write keeps idempotent local",
+  set_home_headline: "write keeps idempotent local",
 };
 
 interface ListedTool {

@@ -591,6 +591,12 @@ function repeatToLimit(unit: string, prefix = ""): string {
   return fillToLimit(() => unit, prefix);
 }
 
+describe("mail HTML sanitizer malformed text", () => {
+  it("survives two lone low surrogates, which parse5 before 8.1.1 threw on", () => {
+    expect(() => sanitizeMailHtml("<p>a\uDC00\uDC00b</p>", BUDGET)).not.toThrow();
+  });
+});
+
 describe("mail HTML sanitizer time bounds", () => {
   // Each case is a message within the worker's own budget, built to make one
   // stage superlinear; the worst took parse5 most of a minute. Each now takes

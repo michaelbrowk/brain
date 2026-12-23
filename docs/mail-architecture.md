@@ -373,8 +373,8 @@ The implementation keeps protocol code behind Brain-owned ports:
   allowlist sanitizer that reads that tree. While parse5 builds, every
   element, comment and text node counts against the sanitizer's node budget,
   no element carries more than 256 attributes and nothing nests deeper than
-  512 levels. With parse5's duplicate-attribute check patched to constant
-  time (`patches/parse5@8.0.1.patch`), the work is proportional to the length
+  512 levels. parse5 finds a duplicate attribute in constant time (from
+  8.1.1; earlier versions needed a patch), so the work is proportional to the length
   of the message: the worst message at the 1 MiB limit takes about half a
   second of CPU, and the Mail worker never constructs an unbounded DOM
 - Node 22's built-in [`node:sqlite`](https://nodejs.org/api/sqlite.html) for the service-owned account database

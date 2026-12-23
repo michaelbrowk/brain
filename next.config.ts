@@ -99,6 +99,11 @@ const nextConfig: NextConfig = {
       // the fallback. Node reaches the top-level link from jsdom's directory
       // just the same, walking up past the store.
       "./node_modules/parse5/**/*",
+      // parse5's one dependency, and the copy pnpm hoists is an older major
+      // without the decoder parse5 imports. It is a direct dependency so that
+      // it has a top-level link beside parse5's, at the major parse5 declares;
+      // move the two together.
+      "./node_modules/entities/**/*",
       "./node_modules/.pnpm/node_modules/saxes/**/*",
       "./node_modules/.pnpm/node_modules/symbol-tree/**/*",
       "./node_modules/.pnpm/node_modules/tough-cookie/**/*",
@@ -117,7 +122,6 @@ const nextConfig: NextConfig = {
       "./node_modules/.pnpm/node_modules/@csstools/css-parser-algorithms/**/*",
       "./node_modules/.pnpm/node_modules/@csstools/css-tokenizer/**/*",
       "./node_modules/.pnpm/node_modules/bidi-js/**/*",
-      "./node_modules/.pnpm/node_modules/entities/**/*",
       "./node_modules/.pnpm/node_modules/mdn-data/**/*",
       "./node_modules/.pnpm/node_modules/punycode/**/*",
       "./node_modules/.pnpm/node_modules/require-from-string/**/*",

@@ -137,7 +137,7 @@ try {
   const inCodex = async (script) => (await compose("exec", "-T", "codex", "sh", "-c", script)).stdout.trim();
   const version = await inCodex("/var/lib/brain-codex/codex-*/codex --version");
   if (!/^codex-cli \d+\.\d+\.\d+$/.test(version)) throw new Error(`codex --version printed ${JSON.stringify(version)}`);
-  const leaked = await inCodex("env | grep -c -E 'AUTH_|MCP_|OPENROUTER' || true; ls -A /opt/brain/notes /var/lib/brain /var/lib/brain-mail | grep -v -E ':$|^$' || true");
+  const leaked = await inCodex("env | grep -c -E '^(AUTH_|MCP_|OPENROUTER_|BRAIN_PUBLIC)' || true; ls -A /opt/brain/notes /var/lib/brain /var/lib/brain-mail | grep -v -E ':$|^$' || true");
   if (leaked !== "0") throw new Error(`the codex container can see ${JSON.stringify(leaked)}`);
   const cancelled = await codex("disconnect");
   if (cancelled.enabled || cancelled.state !== "disconnected") throw new Error(`codex disconnect left ${JSON.stringify(cancelled)}`);

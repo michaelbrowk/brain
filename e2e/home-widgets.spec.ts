@@ -71,7 +71,21 @@ test("@release Home's tiles hold their content and stay put while a day is finis
         .filter(
           (node) => node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1,
         )
-        .map((node) => (node as HTMLElement).dataset.widget),
+        .map((node) => {
+          // Which element, and by how much: a name alone cannot be acted on
+          // from a machine with other fonts.
+          const tile = node.getBoundingClientRect();
+          const out = [...node.querySelectorAll("*")].filter((child) => {
+            const box = child.getBoundingClientRect();
+            return box.width > 0 && (box.right > tile.right + 1 || box.bottom > tile.bottom + 1);
+          });
+          return [
+            (node as HTMLElement).dataset.widget,
+            (node as HTMLElement).dataset.size,
+            `${node.scrollWidth - node.clientWidth}x${node.scrollHeight - node.clientHeight} over`,
+            ...out.slice(0, 3).map((child) => child.outerHTML.slice(0, 160)),
+          ].join(" | ");
+        }),
     );
     expect(spilled, `${width}px`).toEqual([]);
     const sideways = await page

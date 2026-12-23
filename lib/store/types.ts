@@ -403,6 +403,8 @@ export interface TreeNode {
   title: string;
   icon?: string;
   cover?: string;
+  /** The first words pinned to this page, for Home's sticker widget. */
+  sticker?: string;
   /** Drawn as the AI chip wherever this page is named, and read by the shell
    *  to pick the app canvas instead of the editor. */
   kind?: "app";

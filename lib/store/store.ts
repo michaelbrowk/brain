@@ -284,6 +284,17 @@ function isCompositeMoveIntent(intent: MoveIntent | undefined): boolean {
   );
 }
 
+/** The first sticker that says something, cut to what a small tile can show.
+ *  Hand-edited frontmatter reaches this, so nothing about it is assumed. */
+function stickerPreview(stickers: PageMeta["stickers"]): string | undefined {
+  if (!Array.isArray(stickers)) return undefined;
+  for (const sticker of stickers) {
+    const text = typeof sticker?.text === "string" ? sticker.text.trim() : "";
+    if (text) return text.slice(0, 160);
+  }
+  return undefined;
+}
+
 interface BoardMutationIntent {
   version: 1;
   operation: "board" | "page-ref-cleanup";
@@ -2017,6 +2028,7 @@ export class Store {
           title: e.meta.title,
           icon: e.meta.icon,
           cover: e.meta.cover,
+          sticker: stickerPreview(e.meta.stickers),
           order: e.meta.order,
           public: e.meta.public,
           shareLocked: e.meta.sharePass ? true : undefined,

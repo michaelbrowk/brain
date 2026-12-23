@@ -95,3 +95,51 @@ test("@release Home's tiles hold their content and stay put while a day is finis
   // Finishing something may bring "Closed this week" in at the end, nothing else.
   expect(after.slice(0, before.length)).toEqual(before);
 });
+
+test("@release an agent's widget arrives on an open Home, and the owner pins and hides it", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await login(page);
+  await post(page, "/api/page", { parentId: null, title: "Seoul" });
+  const write = async (name: string, args: unknown) => {
+    // The token `scripts/e2e-dev.mjs` gives the disposable server.
+    const answer = await page.request.post("/api/mcp", {
+      headers: {
+        authorization: "Bearer brain-e2e-mcp-token-not-for-production",
+        accept: "application/json, text/event-stream",
+      },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+    });
+    expect(answer.ok()).toBe(true);
+    expect(await answer.text()).not.toContain('"isError":true');
+  };
+
+  await page.goto("/");
+  await expect(page.locator('[data-widget="calendar"]')).toBeVisible();
+  await write("write_home_widget", {
+    id: "trip",
+    title: "Trip",
+    size: "small",
+    blocks: [{ type: "number", value: "12", unit: "days", note: "until the flight" }],
+  });
+  await write("set_home_headline", { text: "Pack for Seoul" });
+  const tile = page.locator('[data-widget="trip"]');
+  await expect(tile).toContainText("until the flight");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pack for Seoul");
+
+  // From the keyboard, through the same menu a right click opens.
+  await tile.getByRole("button", { name: "Trip: options" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("menuitem", { name: "Pin" }).click();
+  await expect.poll(async () => (await order(page))[0]).toBe("trip");
+  await page.reload();
+  await expect.poll(async () => (await order(page))[0]).toBe("trip");
+
+  await tile.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Hide" }).click();
+  await expect(tile).toHaveCount(0);
+  await page.getByRole("button", { name: /^Hidden/ }).click();
+  await page.getByRole("button", { name: "Show Trip" }).click();
+  await expect(tile).toBeVisible();
+});

@@ -66,14 +66,34 @@ test("@release Home's tiles hold their content and stay put while a day is finis
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await expect(page.locator('[data-widget="today"] .brain-task-row-item')).toHaveCount(3);
-    const spilled = await page.locator(".brain-widget").evaluateAll((nodes) =>
+    const spills = () => page.locator(".brain-widget").evaluateAll((nodes) =>
       nodes
         .filter(
           (node) => node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1,
         )
-        .map((node) => (node as HTMLElement).dataset.widget),
+        .map((node) => {
+          // Which element, and by how much: a name alone cannot be acted on
+          // from a machine with other fonts.
+          const tile = node.getBoundingClientRect();
+          const out = [...node.querySelectorAll("*")].filter((child) => {
+            const box = child.getBoundingClientRect();
+            return box.width > 0 && (box.right > tile.right + 1 || box.bottom > tile.bottom + 1);
+          });
+          return [
+            (node as HTMLElement).dataset.widget,
+            (node as HTMLElement).dataset.size,
+            `${node.scrollWidth - node.clientWidth}x${node.scrollHeight - node.clientHeight} over`,
+            ...out.slice(0, 3).map((child) => child.outerHTML.slice(0, 160)),
+          ].join(" | ");
+        }),
     );
-    expect(spilled, `${width}px`).toEqual([]);
+    const spilled = await spills();
+    if (spilled.length > 0) {
+      // Whether it stays is the first thing anyone will ask.
+      await page.waitForTimeout(1_500);
+      const later = await spills();
+      expect(spilled, `${width}px, and 1.5s later: ${JSON.stringify(later)}`).toEqual([]);
+    }
     const sideways = await page
       .locator(".brain-page-scroll")
       .evaluate((node) => node.scrollWidth - node.clientWidth);
@@ -89,9 +109,59 @@ test("@release Home's tiles hold their content and stay put while a day is finis
   const before = await order(page);
   await expect(tile).toHaveAttribute("data-size", "large");
   await tile.locator(".brain-task-box").first().click();
-  await expect(tile.locator("[data-hub-count]")).toHaveText("2");
+  // The old number fades out over the new one, so for a tenth of a second there
+  // are two, and a strict locator that looks then fails at once.
+  await expect(tile.locator("[data-hub-count]").last()).toHaveText("2");
   await expect(tile).toHaveAttribute("data-size", "large");
   const after = await order(page);
   // Finishing something may bring "Closed this week" in at the end, nothing else.
   expect(after.slice(0, before.length)).toEqual(before);
+});
+
+test("@release an agent's widget arrives on an open Home, and the owner pins and hides it", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await login(page);
+  await post(page, "/api/page", { parentId: null, title: "Seoul" });
+  const write = async (name: string, args: unknown) => {
+    // The token `scripts/e2e-dev.mjs` gives the disposable server.
+    const answer = await page.request.post("/api/mcp", {
+      headers: {
+        authorization: "Bearer brain-e2e-mcp-token-not-for-production",
+        accept: "application/json, text/event-stream",
+      },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+    });
+    expect(answer.ok()).toBe(true);
+    expect(await answer.text()).not.toContain('"isError":true');
+  };
+
+  await page.goto("/");
+  await expect(page.locator('[data-widget="calendar"]')).toBeVisible();
+  await write("write_home_widget", {
+    id: "trip",
+    title: "Trip",
+    size: "small",
+    blocks: [{ type: "number", value: "12", unit: "days", note: "until the flight" }],
+  });
+  await write("set_home_headline", { text: "Pack for Seoul" });
+  const tile = page.locator('[data-widget="trip"]');
+  await expect(tile).toContainText("until the flight");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pack for Seoul");
+
+  // From the keyboard, through the same menu a right click opens.
+  await tile.getByRole("button", { name: "Trip: options" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("menuitem", { name: "Pin" }).click();
+  await expect.poll(async () => (await order(page))[0]).toBe("trip");
+  await page.reload();
+  await expect.poll(async () => (await order(page))[0]).toBe("trip");
+
+  await tile.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Hide" }).click();
+  await expect(tile).toHaveCount(0);
+  await page.getByRole("button", { name: /^Hidden/ }).click();
+  await page.getByRole("button", { name: "Show Trip" }).click();
+  await expect(tile).toBeVisible();
 });

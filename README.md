@@ -414,6 +414,8 @@ secrets stay outside every release.
   protocol, the kit the frame runs, and the lint that refuses an entry before
   anything is written. `docs/apps.md` is what an agent building one reads, and
   `examples/apps/spanish-trainer/` is one already built.
+- `lib/home/` — Home's tiles: the order they stand in, and the shape of a widget
+  an agent can add. `docs/home-widgets.md` is what that agent reads.
 - `components/editor/` — Milkdown plugins; each custom block has a
   `scripts/verify-*-roundtrip.mjs` harness.
 - `components/shell.tsx` — the app shell (sidebar tree, editor host, dialogs).

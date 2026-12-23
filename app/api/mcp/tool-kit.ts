@@ -196,6 +196,9 @@ export const WRITE_TOOLS: ReadonlySet<string> = new Set([
   "update_task_category",
   "create_app_page",
   "write_app_page",
+  "write_home_widget",
+  "delete_home_widget",
+  "set_home_headline",
 ]);
 
 /** Reading and sorting mail, and saving one of its attachments into a note. */

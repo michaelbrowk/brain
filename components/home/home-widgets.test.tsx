@@ -9,6 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "@/lib/client";
+import type { HomePlace, HomeState, HomeWidgetRecord } from "@/lib/home/model";
 import type { FlatPage } from "@/lib/home/pages";
 import type { TaskView } from "@/lib/tasks/model";
 
@@ -39,6 +40,32 @@ const page = (id: string, over: Partial<FlatPage> = {}): FlatPage => ({
   ...over,
 });
 
+const HOME: HomeState = { headline: null, widgets: [], pinned: [], hidden: [] };
+
+const widget = (over: Partial<HomeWidgetRecord> = {}): HomeWidgetRecord => ({
+  schema: 1,
+  id: "suggestions",
+  title: "Suggestions",
+  size: "medium",
+  background: "plain",
+  relevance: 0.5,
+  blocks: [
+    {
+      type: "list",
+      items: [
+        { text: "<b>Park</b> it", label: "Someday", action: { do: "move_task", task: "one", to: "someday" } },
+      ],
+    },
+  ],
+  by: "Codex",
+  updated: "2026-09-13T05:00:00.000Z",
+  expires: "2026-09-14T05:00:00.000Z",
+  ...over,
+});
+
+const placed: [string, HomePlace][] = [];
+const selected: string[] = [];
+const patches: unknown[] = [];
 let host: HTMLDivElement;
 let root: Root;
 let token = 100;
@@ -46,9 +73,15 @@ let token = 100;
 async function mount(
   tasks: TaskView[],
   pages: FlatPage[],
-  over: { visit?: number; onOpenTasks?: undefined } = {},
+  over: { visit?: number; onOpenTasks?: undefined; home?: HomeState } = {},
 ) {
-  vi.mocked(apiFetch).mockImplementation(async (input) => {
+  vi.mocked(apiFetch).mockImplementation(async (input, init) => {
+    if (init?.method === "PATCH") {
+      const body = JSON.parse(String(init.body)) as Partial<TaskView>;
+      patches.push([String(input), body]);
+      const saved = { ...tasks.find((entry) => String(input).endsWith(entry.id)), ...body };
+      return { ok: true, status: 200, json: async () => ({ task: saved }) } as Response;
+    }
     if (String(input).startsWith("/api/tasks?")) {
       return { ok: true, status: 200, json: async () => ({ tasks }) } as Response;
     }
@@ -57,6 +90,11 @@ async function mount(
   await act(async () => {
     root.render(
       <HomeWidgets
+        home={HOME}
+        onPlace={async (id, place) => {
+          placed.push([id, place]);
+          return true;
+        }}
         pages={pages}
         now={NOON.getTime()}
         visit={1}
@@ -66,7 +104,7 @@ async function mount(
         taskRefreshToken={token}
         flight={null}
         capturedId={null}
-        onSelect={() => {}}
+        onSelect={(id) => selected.push(id)}
         onOpenTasks={() => {}}
         {...over}
       />,
@@ -89,6 +127,7 @@ beforeEach(() => {
     true;
   vi.useFakeTimers({ now: NOON, toFake: ["Date", "setTimeout", "clearTimeout"] });
   token += 1;
+  placed.length = selected.length = patches.length = 0;
   resetTasksStore();
   localStorage.clear();
   sessionStorage.clear();
@@ -153,5 +192,60 @@ describe("the grid on Home", () => {
 
     await mount([task("a1")], pages, { visit: 2 });
     expect(size("today")).toBe("medium");
+  });
+
+  it("draws an agent's words as words and runs its press through the task's own write", async () => {
+    const pages = [page("a")];
+    const home = { ...HOME, widgets: [widget()] };
+    await mount([task("one"), task("two")], pages, { home });
+    const tile = () => host.querySelector<HTMLElement>('[data-widget="suggestions"]');
+    expect(tile()?.textContent).toContain("<b>Park</b> it");
+    expect(tile()?.querySelector("b")).toBeNull();
+    await act(async () => {
+      vi.advanceTimersByTime(1_300);
+    });
+
+    await act(async () => tile()?.querySelector<HTMLButtonElement>(".brain-block-button")?.click());
+    expect(patches).toEqual([["/api/tasks/one", { when: "someday" }]]);
+    // Answered, it stays where it was pressed and says so.
+    expect(tile()?.querySelector("li")?.dataset.done).toBe("");
+    expect(tile()?.querySelector<HTMLButtonElement>(".brain-block-button")?.disabled).toBe(true);
+
+    // And the next visit does not bring it back.
+    await mount([task("one", { when: "someday" }), task("two")], pages, { home, visit: 2 });
+    expect(tile()).toBeNull();
+  });
+
+  it("opens the page a widget names, and leaves out one outside its hours", async () => {
+    const open = widget({
+      id: "trip",
+      blocks: [{ type: "actions", items: [{ label: "Open", action: { do: "open_page", page: "a" } }] }],
+    });
+    const hour = NOON.getHours();
+    const later = widget({
+      id: "later",
+      hours: { from: (hour + 2) % 24, to: (hour + 3) % 24 },
+      blocks: [{ type: "text", text: "Later" }],
+    });
+    await mount([], [page("a")], { home: { ...HOME, widgets: [open, later] } });
+    expect(tiles()).toContain("trip");
+    expect(tiles()).not.toContain("later");
+    await act(async () => host.querySelector<HTMLButtonElement>(".brain-block-button")?.click());
+    expect(selected).toEqual(["a"]);
+  });
+
+  it("puts a pinned tile first, and lists a hidden one with the way back", async () => {
+    const pages = [page("a"), page("b", { sticker: "Note" })];
+    await mount([task("one")], pages, { home: { ...HOME, pinned: ["sticker"], hidden: ["calendar"] } });
+    expect(tiles()[0]).toBe("sticker");
+    expect(tiles()).not.toContain("calendar");
+
+    const list = host.querySelector<HTMLElement>(".brain-home-hidden");
+    expect(list?.textContent).toBe("Hidden1");
+    await act(async () => list?.querySelector("button")?.click());
+    await act(async () =>
+      list?.querySelector<HTMLButtonElement>('[aria-label="Show Calendar"]')?.click(),
+    );
+    expect(placed).toEqual([["calendar", "auto"]]);
   });
 });

@@ -53,6 +53,7 @@ import { registerMailTools } from "./mail-tools";
 import { registerMailSendTools } from "./mail-send-tools";
 import { registerTaskTools } from "./task-tools";
 import { registerAppTools } from "./app-tools";
+import { registerHomeTools } from "./home-tools";
 import { moduleGated } from "./module-gate";
 
 export const dynamic = "force-dynamic";
@@ -259,6 +260,7 @@ const handler = createMcpHandler(
     registerMailSendTools(moduleGated(server, "mail"));
     registerTaskTools(moduleGated(server, "tasks"));
     registerAppTools(server);
+    registerHomeTools(server);
 
     server.registerTool(
       "list_tree",

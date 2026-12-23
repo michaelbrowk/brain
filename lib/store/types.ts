@@ -800,6 +800,20 @@ export function isShareAttachmentScope(
 /** A task create or patch the schema, the link rules or the `?today=` contract
  *  refuse. Carries the reason, because a route answers 400 with it rather than
  *  a 500 with nothing. */
+/** A widget Home will not take, with the code an agent branches on. */
+export class HomeWidgetError extends Error {
+  readonly code: "bad_request" | "too_large" | "too_many" | "not_found";
+  constructor(code: HomeWidgetError["code"], message: string) {
+    super(message);
+    this.name = "HomeWidgetError";
+    this.code = code;
+  }
+}
+/** By name, because Next's module layers can each hold a copy of the class. */
+export function isHomeWidgetError(error: unknown): error is HomeWidgetError {
+  return error instanceof Error && error.name === "HomeWidgetError";
+}
+
 export class TaskValidationError extends Error {
   constructor(public reason: string) {
     super(reason);

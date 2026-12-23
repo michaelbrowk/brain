@@ -21,7 +21,10 @@ export interface StoreEvent {
    *  (app/api/events/route.ts), and a second one would be a second reconnect,
    *  a second replay cursor and a second heartbeat for one pair of booleans.
    *  A client reads the booleans off the event rather than asking, and
-   *  returns without refreshing the tree, which nothing here touched. */
+   *  returns without refreshing the tree, which nothing here touched.
+   *
+   *  `home` says a widget, the headline or the layout of Home changed. It
+   *  touches no page, so a client asks for Home again and leaves the tree. */
   type:
     | "write"
     | "create"
@@ -30,7 +33,8 @@ export interface StoreEvent {
     | "meta"
     | "task"
     | "notification"
-    | "modules";
+    | "modules"
+    | "home";
   id: string;
   /** rev of the content after a write — lets clients skip a GET when they
    *  already hold this rev */

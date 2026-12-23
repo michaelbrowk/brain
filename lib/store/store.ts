@@ -49,6 +49,26 @@ import { taskRecordFields } from "../tasks/model";
 import { taskBodySchema, taskCategorySchema, taskCategoryKey, normalizeTaskCategoryName, type TaskCategory } from "../tasks/details";
 import { readTaskCatalog, writeTaskCatalog } from "./task-categories";
 import { readTaskOrder, writeTaskOrder, type TaskOrder } from "./task-order";
+import {
+  deleteHomeWidgetFile,
+  readHomeLayout,
+  readHomeWidgets,
+  writeHomeLayout,
+  writeHomeWidgetFile,
+} from "./home-widgets";
+import {
+  actionsOf,
+  HOME_WIDGET_ID_RE,
+  HOME_WIDGET_MAX,
+  HOME_WIDGET_MAX_BYTES,
+  HOME_WIDGET_TTL_HOURS,
+  homeWidgetInputSchema,
+  overflowOf,
+  type HomePlace,
+  type HomeState,
+  type HomeWidgetInput,
+  type HomeWidgetRecord,
+} from "../home/model";
 import { taskMoveSchema, planTaskMove, compareTaskOrder, type TaskMoveInput } from "../tasks/order";
 import {
   attachmentMimeTypeForName,
@@ -154,6 +174,7 @@ import {
   QuickCaptureConflictError,
   RevConflictError,
   TaskConflictError,
+  HomeWidgetError,
   TaskValidationError,
   type CreateTaskInput,
   type TaskListFilter,
@@ -7873,6 +7894,151 @@ export class Store {
       cur = this.index.get(cur)?.parentId ?? null;
     }
     return false;
+  }
+
+  // ── Home ───────────────────────────────────────────────────────────────
+  //
+  // Widgets an agent wrote, the day's headline and the owner's layout, all
+  // under `.home/`. Read from disk when asked: a dozen small files, asked for
+  // once per visit.
+
+  async homeState(now = Date.now()): Promise<HomeState> {
+    const [widgets, layout] = await Promise.all([
+      readHomeWidgets(this.root),
+      readHomeLayout(this.root),
+    ]);
+    const { headline } = layout;
+    return {
+      headline: headline && Date.parse(headline.expires) > now ? headline.text : null,
+      widgets: widgets.filter((widget) => Date.parse(widget.expires) > now),
+      pinned: layout.pinned,
+      hidden: layout.hidden,
+    };
+  }
+
+  /** Create a widget or replace the one with its id. Everything it points at
+   *  has to exist now: a button that opens nothing is worse than no button. */
+  async writeHomeWidget(
+    input: HomeWidgetInput,
+    by: string,
+    src?: string,
+  ): Promise<{ widget: HomeWidgetRecord; hidden: boolean }> {
+    const parsed = homeWidgetInputSchema.safeParse(input);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      throw new HomeWidgetError(
+        "bad_request",
+        `${issue?.path.join(".") || "widget"}: ${issue?.message ?? "not a widget"}`,
+      );
+    }
+    const { ttlHours = HOME_WIDGET_TTL_HOURS, ...body } = parsed.data;
+    if (Buffer.byteLength(JSON.stringify(body), "utf8") > HOME_WIDGET_MAX_BYTES) {
+      throw new HomeWidgetError("too_large", "that widget is over 8 KB");
+    }
+    if ((body.background === "picture") !== (body.picture !== undefined)) {
+      throw new HomeWidgetError("bad_request", "picture goes with the picture background, and only with it");
+    }
+    const over = overflowOf(body);
+    if (over > 0) {
+      throw new HomeWidgetError(
+        "too_large",
+        `that is about ${over}px too tall for a ${body.size} tile: take something out or use a larger size`,
+      );
+    }
+    return this.mutate(async () => {
+      for (const action of actionsOf(body)) {
+        if (action.do === "open_page" && !this.index.has(action.page)) {
+          throw new HomeWidgetError("not_found", `there is no page ${action.page}`);
+        }
+        if ((action.do === "complete_task" || action.do === "move_task") && !this.taskIndex.get(action.task)) {
+          throw new HomeWidgetError("not_found", `there is no task ${action.task}`);
+        }
+      }
+      const now = Date.now();
+      const held = await readHomeWidgets(this.root);
+      const live = held.filter((widget) => Date.parse(widget.expires) > now);
+      if (live.length >= HOME_WIDGET_MAX && !live.some((widget) => widget.id === body.id)) {
+        throw new HomeWidgetError("too_many", `Home holds ${HOME_WIDGET_MAX} widgets: delete one first`);
+      }
+      const widget: HomeWidgetRecord = {
+        schema: 1,
+        ...body,
+        by: by.slice(0, 200),
+        updated: new Date(now).toISOString(),
+        expires: new Date(now + ttlHours * 3_600_000).toISOString(),
+      };
+      await writeHomeWidgetFile(this.root, widget);
+      // The expired ones go with the next write rather than on a timer, so a
+      // notebook nobody writes to is a notebook nothing changes.
+      for (const old of held) {
+        if (old.id !== widget.id && !live.includes(old)) await deleteHomeWidgetFile(this.root, old.id);
+      }
+      scheduleCommit(this.root);
+      emitStore({ type: "home", id: widget.id, src });
+      return { widget, hidden: (await readHomeLayout(this.root)).hidden.includes(widget.id) };
+    });
+  }
+
+  async deleteHomeWidget(id: string, src?: string): Promise<void> {
+    if (!HOME_WIDGET_ID_RE.test(id) || id === "layout") throw new HomeWidgetError("not_found", `there is no widget ${id}`);
+    await this.mutate(async () => {
+      if (!(await deleteHomeWidgetFile(this.root, id))) {
+        throw new HomeWidgetError("not_found", `there is no widget ${id}`);
+      }
+      scheduleCommit(this.root);
+      emitStore({ type: "home", id, src });
+    });
+  }
+
+  /** The line over Home. `null` gives it back to Brain's own count. */
+  async setHomeHeadline(
+    text: string | null,
+    by: string,
+    ttlHours = 12,
+    src?: string,
+  ): Promise<void> {
+    const line = text?.replace(/\s+/g, " ").trim() ?? null;
+    if (line !== null && (line.length === 0 || line.length > 80)) {
+      throw new HomeWidgetError("bad_request", "a headline is 1 to 80 characters");
+    }
+    await this.mutate(async () => {
+      const { headline: _, ...layout } = await readHomeLayout(this.root);
+      await writeHomeLayout(this.root, {
+        ...layout,
+        ...(line === null
+          ? {}
+          : {
+              headline: {
+                text: line,
+                by: by.slice(0, 200),
+                expires: new Date(Date.now() + ttlHours * 3_600_000).toISOString(),
+              },
+            }),
+      });
+      scheduleCommit(this.root);
+      emitStore({ type: "home", id: "headline", src });
+    });
+  }
+
+  /** The owner's own word on a tile, Brain's or an agent's: first, gone, or
+   *  wherever the order puts it. */
+  async placeHomeWidget(id: string, place: HomePlace, src?: string): Promise<void> {
+    if (!HOME_WIDGET_ID_RE.test(id)) throw new HomeWidgetError("bad_request", "not a widget");
+    await this.mutate(async () => {
+      const layout = await readHomeLayout(this.root);
+      const without = (ids: readonly string[]) => ids.filter((held) => held !== id);
+      // The newest forty of each: a name nobody has written in months should
+      // not be what refuses the next pin.
+      const add = (ids: readonly string[], here: boolean) =>
+        (here ? [...without(ids), id] : without(ids)).slice(-40);
+      await writeHomeLayout(this.root, {
+        ...layout,
+        pinned: add(layout.pinned, place === "pinned"),
+        hidden: add(layout.hidden, place === "hidden"),
+      });
+      scheduleCommit(this.root);
+      emitStore({ type: "home", id, src });
+    });
   }
 
   // ── Tasks ──────────────────────────────────────────────────────────────

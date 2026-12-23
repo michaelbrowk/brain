@@ -7,6 +7,7 @@ import { dayPartOf } from "@/lib/home/rank";
 import { headlineFor, overdueCount } from "@/lib/home/signals";
 import type { TreeNode } from "@/lib/store/types";
 import { DUR, EASE_OUT, SPRING_PANEL } from "@/lib/motion";
+import { useHome } from "./home/home-client";
 import { HomeWidgets } from "./home/home-widgets";
 import { PageRow } from "./home/recent-widget";
 import { HUB_CAPTURE_FLIGHT_ID } from "./hub-today";
@@ -198,6 +199,7 @@ export function Hub({
   onSelect,
   onCreate,
   taskRefreshToken = 0,
+  homeRefreshToken = 0,
   onOpenTasks,
   onOpenMail,
   taskCaptureEnabled = true,
@@ -210,6 +212,8 @@ export function Hub({
   /** The shell's count of task events this tab did not write. Shared with the
    *  sidebar count and the Tasks surface, so the three are one request. */
   taskRefreshToken?: number;
+  /** The same count for Home's own events: a widget written, a tile placed. */
+  homeRefreshToken?: number;
   onOpenTasks?: () => void;
   onOpenMail?: () => void;
   /** The Tasks module, for the capture field's second destination. Off and
@@ -442,12 +446,14 @@ export function Hub({
 
   const pages = useMemo(() => flattenPages(tree), [tree]);
   const shared = pages.filter((page) => page.public);
+  const { home, ready: homeReady, place } = useHome(homeRefreshToken);
   const taskState = useTasks(taskRefreshToken, onOpenTasks !== undefined);
   const day = now === null ? null : localDay(new Date(now));
-  // Until the tasks have answered there is no line to say, and saying
-  // "Nothing due" first would be a guess that is corrected a moment later.
+  // Until the tasks and Home's own state have answered there is no line to
+  // say, and saying "Nothing due" first would be a guess that is corrected a
+  // moment later. An agent's line for the day stands in front of the count.
   const headline =
-    day === null || taskState.day === null || taskState.loading || taskState.error
+    home.headline !== null ? home.headline : !homeReady || day === null || taskState.day === null || taskState.loading || taskState.error
       ? null
       : headlineFor(
           openTodayCount(taskState.tasks, day.today),
@@ -474,7 +480,7 @@ export function Hub({
       <header className="brain-home-head">
         {day !== null && (
           <motion.div {...enter(0)}>
-            {onOpenTasks && !taskState.error ? (
+            {home.headline !== null || (onOpenTasks && !taskState.error) ? (
               <>
                 <p>{longDayLabel(day.today)}</p>
                 <h1>{headline ?? "\u00a0"}</h1>
@@ -573,6 +579,8 @@ export function Hub({
 
       {day !== null && now !== null && (
         <HomeWidgets
+          home={home}
+          onPlace={place}
           pages={pages}
           now={now}
           visit={visit}

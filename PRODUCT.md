@@ -21,7 +21,7 @@ Quiet, exact, personal. The interface should feel alive through precise motion a
 ## Anti-references
 
 - Workspace-suite feature sprawl: databases, properties, collaboration chrome, and nested configuration.
-- Generic shadcn or SaaS surfaces, decorative card grids, and decorative colour or material. Glass, tint and hue exist in Brain only where they do a job, bounded by `DESIGN.md`.
+- Generic shadcn or SaaS surfaces, decorative card grids, and decorative colour or material. Glass, tint and hue exist in Brain only where they do a job, bounded by `DESIGN.md`. Home is the one grid of tiles: each tile is a live answer (what is due, who wrote, what stalled), and one with nothing to say is not drawn.
 - An in-product AI chat that competes with the editor.
 - An app page built around a missing Brain feature rather than naming the gap. The right answer then is a page and a note to the owner saying what is not there.
 - Any interaction or custom block that cannot round-trip to clean Markdown.

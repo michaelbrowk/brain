@@ -7580,6 +7580,7 @@ html[data-kbd] .brain-task-row:focus-visible {
     0 0 0 0.5px oklch(0.23 0.024 249 / 0.07), 0 1px 2px oklch(0.23 0.024 249 / 0.04),
     0 12px 28px -14px oklch(0.23 0.024 249 / 0.18);
   --home-bar: color-mix(in oklch, var(--ink) 15%, transparent);
+  --home-photo-veil: oklch(0.15 0.03 250 / 0.58);
   --home-photo-scrim: linear-gradient(180deg in oklab, transparent, oklch(0.15 0.03 250 / 0.66));
   --sky-morning:
     radial-gradient(80% 50% at 84% 78%, oklch(0.93 0.06 70 / 0.8), transparent 70%),
@@ -8076,6 +8077,262 @@ html[data-kbd] .brain-task-row:focus-visible {
   margin: auto 0 0;
   color: var(--home-on-sky);
 }
+/* the tile's own menu, for a pointer and for the keyboard; a finger holds */
+.brain-widget-more {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--home-card);
+  color: var(--ink-2-v2);
+  opacity: 0;
+  place-items: center;
+  transition: opacity 120ms var(--ease-out);
+}
+@media (hover: hover) {
+  .brain-widget:hover > .brain-widget-more {
+    opacity: 1;
+  }
+  .brain-widget-more:hover {
+    color: var(--ink);
+  }
+}
+.brain-widget-more:focus-visible,
+.brain-widget[data-state="open"] > .brain-widget-more {
+  opacity: 1;
+}
+@media (hover: none) {
+  .brain-widget-more:not(:focus-visible) {
+    pointer-events: none;
+  }
+  .brain-widget {
+    user-select: none;
+  }
+}
+
+/* A widget an agent described. The heights here are the ones
+   lib/home/model.ts adds up to refuse a tile that would not fit. */
+.brain-blocks {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 8px;
+}
+.brain-blocks > .brain-widget-label {
+  height: 18px;
+  margin-bottom: -4px;
+}
+.brain-block-ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.brain-widget:has(> .brain-block-ground)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: var(--home-photo-veil);
+}
+.brain-block-ground + .brain-blocks {
+  z-index: 1;
+  color: var(--home-on-sky);
+}
+.brain-widget[data-tone="sticker"] .brain-blocks {
+  color: var(--sticker-ink);
+}
+.brain-widget:is([data-tone="sticker"], [data-tone="photo"]) .brain-blocks :is(.brain-widget-label, .brain-block-note, small) {
+  color: inherit;
+}
+.brain-block-text {
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+}
+.brain-block-text[data-strong] {
+  font-weight: 600;
+}
+.brain-block-note {
+  margin-top: 2px;
+  color: var(--ink-2-v2);
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: -0.08px;
+}
+/* rows share out the room that is left, up to a comfortable line */
+.brain-block-list {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.brain-block-list > li {
+  display: flex;
+  min-height: 30px;
+  max-height: 52px;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+}
+.brain-block-list > li > button:not(.brain-block-button) {
+  display: flex;
+  min-width: 0;
+  min-height: 30px;
+  flex: 1;
+  align-items: center;
+  text-align: left;
+}
+.brain-block-words {
+  min-width: 0;
+  flex: 1;
+}
+.brain-block-words > * {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brain-block-words > small {
+  margin-bottom: 4px;
+  color: var(--ink-3-v2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.brain-block-list > li[data-done] .brain-block-words > span {
+  text-decoration: line-through;
+}
+.brain-block-list > li[data-done] .brain-block-words {
+  opacity: 0.62;
+}
+.brain-block-button {
+  height: 28px;
+  flex: none;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: color-mix(in oklch, currentcolor 9%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.08px;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease-out), scale 160ms var(--ease-out);
+}
+/* 28 tall to the eye, 44 to a finger */
+@media (pointer: coarse) {
+  .brain-block-button {
+    position: relative;
+  }
+  .brain-block-button::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+}
+@media (hover: hover) {
+  .brain-block-button:not(:disabled):hover {
+    background: color-mix(in oklch, currentcolor 15%, transparent);
+  }
+}
+.brain-block-button:not(:disabled):active {
+  scale: 0.97;
+}
+.brain-block-button:disabled {
+  opacity: 0.45;
+}
+.brain-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: auto;
+}
+.brain-widget[data-size="small"] .brain-block-actions > * {
+  width: 100%;
+}
+.brain-block-bars {
+  display: flex;
+  height: 72px;
+  flex: none;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+}
+.brain-widget[data-tone="card"] .brain-block-bars > span:not([data-current]) {
+  color: var(--ink-3-v2);
+}
+.brain-block-bars > span {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.brain-block-bars i {
+  background: color-mix(in oklch, currentcolor 24%, transparent);
+}
+.brain-block-bars [data-current] i,
+.brain-block-progress > i {
+  background: currentcolor;
+}
+.brain-block-progress {
+  height: 8px;
+  overflow: hidden;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: color-mix(in oklch, currentcolor 14%, transparent);
+}
+.brain-block-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.brain-block-image {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 64px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.brain-home-hidden {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--g);
+}
+.brain-home-hidden > button {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--home-card);
+  box-shadow: var(--home-shadow);
+  color: var(--ink-2-v2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.brain-home-hidden > button:active {
+  scale: 0.97;
+}
+@media (pointer: coarse) {
+  .brain-home-hidden > button {
+    height: 44px;
+    border-radius: 22px;
+  }
+}
 .brain-home-teach,
 .brain-home-public {
   margin-top: var(--g);
@@ -8097,6 +8354,8 @@ html[data-kbd] .brain-task-row:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .brain-block-button:not(:disabled):active,
+  .brain-home-hidden > button:active,
   .brain-widget:has(> button.brain-widget-press:active) {
     scale: none;
   }

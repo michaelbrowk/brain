@@ -408,6 +408,7 @@ export function Shell({
   // Bumped by a notification written anywhere but this tab (the reminder scan,
   // the mail poll, another tab's read). The bell and Home's first row refetch
   // on it, through the one module both subscribe to.
+  const [homeRevision, setHomeRevision] = useState(0);
   const [notificationRevision, setNotificationRevision] = useState(0);
   const selectedIdRef = useRef(selectedId);
   const surfaceRef = useRef(surface);
@@ -1725,6 +1726,11 @@ export function Shell({
         // This tab's own writes never reach here (the `src` check above), so a
         // promotion made in the editor does not bounce back at it.
         window.dispatchEvent(new CustomEvent(TASKS_CHANGED_EVENT));
+        return;
+      }
+      // A widget, the headline or a pin: Home's own files, and no page.
+      if (ev.type === "home") {
+        setHomeRevision((revision) => revision + 1);
         return;
       }
       // A notification changes nothing in the page tree either. The bell and
@@ -6776,6 +6782,7 @@ export function Shell({
                 // subscribe with, so the three are one request and one
                 // optimistic commit rather than three answers to one question.
                 taskRefreshToken={taskSurfaceRevision}
+                homeRefreshToken={homeRevision}
                 onOpenTasks={modules.tasks ? openTasks : undefined}
                 onOpenMail={modules.mail ? openMail : undefined}
                 taskCaptureEnabled={modules.tasks}

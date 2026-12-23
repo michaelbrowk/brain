@@ -491,6 +491,14 @@ surface.
   is open and never moves or shrinks under a hand.
 - **An empty tile is absent.** No mail account, no mail tile; nothing stalled,
   no Untouched. Today is the exception, because its empty state is an answer.
+- **A tile an agent wrote** (`components/home/block-widget.tsx`,
+  `lib/home/model.ts`) is data drawn by the grid: text, a number, a list, bars,
+  a progress line, a picture from the notebook, buttons. It has no field for a
+  colour, an icon or markup, and one that would not fit its size is refused when
+  it is written. The heights are in both files; change them together.
+- **The tile's menu** pins it or hides it. Right click, long press, or the "…"
+  that shows on hover and focus: one menu. What is hidden is listed under the
+  grid and comes back with a press.
 
 ## 13. Mail — the three-pane surface (P5)
 

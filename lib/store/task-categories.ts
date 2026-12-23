@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { atomicWrite } from "./atomic";
 import { assertInRoot } from "./paths";
+import { readMatter } from "./read-matter";
 import { assertRealDirectory, ensureRealDirectory } from "./real-directory";
 import { taskCatalogSchema, type TaskCategory } from "../tasks/details";
 
@@ -13,7 +14,7 @@ export async function readTaskCatalog(root: string): Promise<TaskCategory[]> {
     await assertRealDirectory(catalogDirectory(root));
     const file = path.join(catalogDirectory(root), "index.md");
     if ((await fs.lstat(file)).isSymbolicLink()) throw new Error("task catalog must not be a symbolic link");
-    const raw = matter(await fs.readFile(file, "utf8"));
+    const raw = readMatter(await fs.readFile(file, "utf8"));
     return taskCatalogSchema.parse(raw.data).categories;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
@@ -28,7 +29,7 @@ export async function writeTaskCatalog(root: string, categories: TaskCategory[])
   let body = "";
   try {
     if ((await fs.lstat(file)).isSymbolicLink()) throw new Error("task catalog must not be a symbolic link");
-    body = matter(await fs.readFile(file, "utf8")).content;
+    body = readMatter(await fs.readFile(file, "utf8")).content;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }

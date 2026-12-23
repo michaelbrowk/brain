@@ -494,9 +494,9 @@ type TreeChild = DefaultTreeAdapterMap["childNode"];
  * which parse5 creates only when the text cannot join the node before it.
  *
  * The time it takes is the length of the markup times a constant, and three
- * things keep it there. The patch in `patches/parse5@8.0.1.patch` finds a
- * duplicate attribute in constant time, where parse5 scanned every attribute
- * before it on the same tag. `MAX_TREE_DEPTH` bounds the stack of open
+ * things keep it there. parse5 finds a duplicate attribute in constant time
+ * (from 8.1.1; before that it scanned every attribute before it on the same
+ * tag). `MAX_TREE_DEPTH` bounds the stack of open
  * elements parse5 walks on most tags, and with it the list of open formatting
  * elements it walks on some: that bound is the constant, and it makes the
  * worst message of the full size take about half a second. And the child

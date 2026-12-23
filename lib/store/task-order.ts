@@ -5,6 +5,7 @@ import { generateKeyBetween } from "fractional-indexing";
 import { z } from "zod";
 import { atomicWrite } from "./atomic";
 import { assertInRoot } from "./paths";
+import { readMatter } from "./read-matter";
 import { assertRealDirectory, ensureRealDirectory } from "./real-directory";
 import { TASK_ID_RE } from "../tasks/model";
 
@@ -28,7 +29,7 @@ export async function readTaskOrder(root: string): Promise<TaskOrder> {
     await assertRealDirectory(directory(root));
     const file = path.join(directory(root), "index.md");
     if ((await fs.lstat(file)).isSymbolicLink()) throw new Error("task order must not be a symbolic link");
-    return schema.parse(matter(await fs.readFile(file, "utf8")).data).categories;
+    return schema.parse(readMatter(await fs.readFile(file, "utf8")).data).categories;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
     throw error;
@@ -42,7 +43,7 @@ export async function writeTaskOrder(root: string, categories: TaskOrder): Promi
   let body = "";
   try {
     if ((await fs.lstat(file)).isSymbolicLink()) throw new Error("task order must not be a symbolic link");
-    body = matter(await fs.readFile(file, "utf8")).content;
+    body = readMatter(await fs.readFile(file, "utf8")).content;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }

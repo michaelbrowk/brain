@@ -209,13 +209,13 @@ async function createThirdPartyNotices(inputs) {
   if (!packages.has("@zone-eu/mailsplit@5.4.14")) {
     throw new Error("mail bundle does not contain the pinned mailsplit package");
   }
-  if (!packages.has("ws@8.21.0")) {
+  if (!packages.has("ws@8.23.4")) {
     throw new Error("mail bundle does not contain the pinned ws package");
   }
   if (!packages.has("htmlparser2@10.1.0")) {
     throw new Error("mail bundle does not contain the pinned htmlparser2 package");
   }
-  if (!packages.has("parse5@8.0.1")) {
+  if (!packages.has("parse5@8.1.1")) {
     throw new Error("mail bundle does not contain the pinned parse5 package");
   }
   const sections = [...packages.values()]

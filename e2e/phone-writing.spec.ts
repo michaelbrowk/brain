@@ -124,9 +124,6 @@ function selectionToolbar(page: Page) {
   return page.getByRole("toolbar", { name: "Text formatting" });
 }
 
-const shots = (name: string) =>
-  `/private/tmp/claude-501/-Users-michaelbrowk-Documents-Me-Projects-Michaelbrowk/d992c703-3f29-46c0-9837-462886bf1cb6/scratchpad/b4-shots/${name}`;
-
 async function viewportHeight(page: Page) {
   return page.evaluate(() => window.innerHeight);
 }
@@ -172,7 +169,7 @@ test("@mobile the writing bar docks above the keyboard while the caret is in the
   }
 
   await page.keyboard.type(" words");
-  await page.screenshot({ path: shots(`bar-typing-${testInfo.project.name}.png`) });
+  await page.screenshot({ path: testInfo.outputPath(`bar-typing-${testInfo.project.name}.png`) });
 
   await bar.getByRole("button", { name: "Dismiss keyboard" }).click();
   await keyboard(page, 0);
@@ -235,7 +232,7 @@ test("@mobile Slash opens the menu above the keyboard, on 44px rows", async ({ p
   const barBox = await settledBox(bar);
   expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(barBox.y + 1);
   expect(menuBox.y).toBeGreaterThanOrEqual(0);
-  await page.screenshot({ path: shots(`slash-keyboard-${testInfo.project.name}.png`) });
+  await page.screenshot({ path: testInfo.outputPath(`slash-keyboard-${testInfo.project.name}.png`) });
 
   // The slash the bar typed is a real one: a row picked turns the line.
   await menu.getByRole("button", { name: "Heading 2" }).click();
@@ -305,7 +302,7 @@ test("@mobile the selection toolbar stacks above the writing bar", async ({ page
   await expect
     .poll(async () => (await line.boundingBox())!.y + (await line.boundingBox())!.height)
     .toBeLessThanOrEqual(toolbarBox.y);
-  await page.screenshot({ path: shots(`selection-and-bar-${testInfo.project.name}.png`) });
+  await page.screenshot({ path: testInfo.outputPath(`selection-and-bar-${testInfo.project.name}.png`) });
 });
 
 test("@mobile the lone crumb waits for the head's chip row", async ({ page }) => {

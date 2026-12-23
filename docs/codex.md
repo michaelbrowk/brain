@@ -11,7 +11,8 @@ Open Settings, Connections, Codex, and press Connect.
 
 1. Brain downloads Codex, once. The version and its checksum are fixed in
    `codex-service/pinned.mjs`, and a download that does not match is thrown
-   away. Allow about 700 MB of free disk while it unpacks and 300 MB after.
+   away. It is a 160 MB download that takes about 300 MB of disk, and 450 MB for
+   the moment it is unpacked.
 2. A code appears, with a link to OpenAI's page. Enter it there within 15
    minutes. The settings page notices by itself.
 3. Home is written at once, and after that at 08:00, 13:00 and 18:00 on the

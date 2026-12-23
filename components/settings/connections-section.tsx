@@ -1,6 +1,6 @@
 "use client";
 
-// Connections: the MCP endpoint, OAuth connect, the static token,
+// Connections: Codex (`codex-group.tsx`), the MCP endpoint, OAuth connect, the static token,
 // connected apps, what agents may do, what they did, and the AI-requests
 // note. Session controls live in Account.
 //
@@ -15,6 +15,7 @@ import { formatAgo } from "@/lib/format-ago";
 import { Button, IconButton } from "../ui/button";
 import { Empty } from "../ui/empty";
 import { Icon } from "../ui/icon";
+import { CodexGroup } from "./codex-group";
 import { SettingsGroup, SettingsRow, CopyRow, Segmented } from "./shared";
 
 type ConnectedApp = {
@@ -301,6 +302,7 @@ export function ConnectionsSection({
           </div>
         </div>
       )}
+      <CodexGroup onToast={onToast} onCopy={(value, said) => void copy(value, said)} />
       <SettingsGroup
         title="MCP server"
         description="Connect Claude and other MCP clients to your notes"

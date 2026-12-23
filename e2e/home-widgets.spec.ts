@@ -66,7 +66,7 @@ test("@release Home's tiles hold their content and stay put while a day is finis
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await expect(page.locator('[data-widget="today"] .brain-task-row-item')).toHaveCount(3);
-    const spilled = await page.locator(".brain-widget").evaluateAll((nodes) =>
+    const spills = () => page.locator(".brain-widget").evaluateAll((nodes) =>
       nodes
         .filter(
           (node) => node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1,
@@ -87,7 +87,13 @@ test("@release Home's tiles hold their content and stay put while a day is finis
           ].join(" | ");
         }),
     );
-    expect(spilled, `${width}px`).toEqual([]);
+    const spilled = await spills();
+    if (spilled.length > 0) {
+      // Whether it stays is the first thing anyone will ask.
+      await page.waitForTimeout(1_500);
+      const later = await spills();
+      expect(spilled, `${width}px, and 1.5s later: ${JSON.stringify(later)}`).toEqual([]);
+    }
     const sideways = await page
       .locator(".brain-page-scroll")
       .evaluate((node) => node.scrollWidth - node.clientWidth);
@@ -103,7 +109,9 @@ test("@release Home's tiles hold their content and stay put while a day is finis
   const before = await order(page);
   await expect(tile).toHaveAttribute("data-size", "large");
   await tile.locator(".brain-task-box").first().click();
-  await expect(tile.locator("[data-hub-count]")).toHaveText("2");
+  // The old number fades out over the new one, so for a tenth of a second there
+  // are two, and a strict locator that looks then fails at once.
+  await expect(tile.locator("[data-hub-count]").last()).toHaveText("2");
   await expect(tile).toHaveAttribute("data-size", "large");
   const after = await order(page);
   // Finishing something may bring "Closed this week" in at the end, nothing else.

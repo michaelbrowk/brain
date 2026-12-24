@@ -29,7 +29,7 @@ env > "$HOME/../env"
 case "$1" in
   login)
     cat "$HOME/../prompt"
-    while [ ! -f "$HOME/../go" ]; do sleep 0.02; done
+    while [ ! -s "$HOME/../go" ]; do sleep 0.02; done
     case "$(cat "$HOME/../go")" in
       ok) echo secret > "$HOME/auth.json"; exit 0 ;;
       *) cat "$HOME/../go" >&2; exit 1 ;;

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "encryption": {
+    "algorithm": "aes-256-gcm",
+    "iv": "2ZlThSyGnpBouiKQ",
+    "ciphertext": "DzQGa5J_grr3jVDF_zr3U372JY0PKIbsGHh6C5hbTKxZxFvUukWZcED6kkdMwEu5BFSCto30TBXR0dqUfeJvxz5VE2g2ShWJan_R3ziFMZcyE-ogHJW-PPp19U-DfODtsjQuY4fooUGRkWbNbNNwkiPA0o35FFN4BvRVUyUjGKpwkzxVzjba3oNMxEjlFb_rhIwRDAPl3-fsXSoLwPjTT1Nw1-HbCn3m-Hfl0pHIh5S1IccdKW_1hJ4vYmAAS8lOJS92Jx6LSSEQeonCRmjVJXAn-ohgFv17-4UQlTng1HXKhFL5rSbkpguOeuOiHr8aqBGjFj4DUV0",
+    "tag": "sbR_fCIicHinNCQYo5T0bA"
+  }
+}

@@ -2,7 +2,7 @@
 # Adds the Codex service to a systemd install of Brain, or brings its two
 # units up to date. Run as root from the release that is live:
 #
-#   sudo /opt/brain/current/ops/bin/install-brain-codex.sh
+#   sudo bash /opt/brain/current/ops/bin/install-brain-codex.sh
 #
 # Nothing is downloaded and nobody is signed in here: that is the Connect
 # button in Settings. The Docker install has this service already.

@@ -8190,6 +8190,30 @@ html[data-kbd] .brain-task-row:focus-visible {
   align-items: center;
   text-align: left;
 }
+/* On a phone a large tile has the row to itself, so one an agent wrote is as
+   tall as what it says and leaves no empty half. Every other tile keeps out of
+   the row's height, which stays the grid's own. A picture keeps its full size. */
+@container brain-home (max-width: 719px) {
+  .brain-home-grid {
+    grid-auto-rows: minmax(clamp(164px, var(--u), 172px), auto);
+  }
+  .brain-widget {
+    contain: size;
+  }
+  .brain-widget[data-size="large"]:not([data-tone="photo"]):has(> .brain-blocks) {
+    grid-row: auto;
+    contain: none;
+  }
+  .brain-widget[data-size="large"]:not([data-tone="photo"]) .brain-block-list > li:has(small) {
+    min-height: 52px;
+  }
+}
+/* where the grid holds the height, a few rows spread over it */
+@container brain-home (min-width: 720px) {
+  .brain-widget[data-size="large"] .brain-block-list > li {
+    max-height: 72px;
+  }
+}
 .brain-block-words {
   min-width: 0;
   flex: 1;

@@ -80,7 +80,11 @@ export function actionFor(
   if (task) {
     if (press === "done") return { do: "complete_task", task: task.id };
     if (press === "open") return task.page ? { do: "open_page", page: task.page } : undefined;
-    if (!press || task.when === press || (press === "today" && task.when === facts.today)) return undefined;
+    if (!press || task.when === press) return undefined;
+    // Today's list already holds it, overdue ones included.
+    if (press === "today" && [task.when, task.deadline].some((day) => day !== undefined && day <= facts.today)) {
+      return undefined;
+    }
     return { do: "move_task", task: task.id, to: press };
   }
   if (press !== "open") return undefined;

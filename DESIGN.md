@@ -484,7 +484,9 @@ surface.
 - **The grid** is four columns, two below 720px of container. Small is 1×1,
   medium 2×1, large 2×2. Row height is fixed because a tile holds a counted
   number of lines; what does not fit is behind the tile's own press. An odd
-  small tile grows to medium, so there is no hole.
+  small tile grows to medium, so there is no hole. One exception: below 720px a
+  large tile an agent wrote is as tall as its rows, because it has the row to
+  itself and an empty half would be all that is left of it.
 - **The order** (`lib/home/rank.ts`) is arithmetic, not a model: what kind of
   tile, what hour, what is overdue. It is worked out on arrival and held until
   the reader leaves or comes back after ten minutes. A tile may grow while Home

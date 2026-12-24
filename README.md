@@ -108,8 +108,9 @@ curl -o .env https://raw.githubusercontent.com/michaelbrowk/brain/main/.env.exam
 docker compose up -d
 ```
 
-That compose file pins the current release. To upgrade, raise the tag and run
-`docker compose up -d` again.
+That compose file pins the current release. To upgrade, download it again and
+run `docker compose up -d`: a release can add a container, as 0.25.0 did with
+Codex, and a new tag in the old file would leave it out.
 
 Open `http://localhost:3020`. The first screen is one password box — no
 username, no sign-up — because a Brain has one account, and the hash you put in

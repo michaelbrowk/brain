@@ -85,13 +85,14 @@ The sign-in and the program are in the `codex-state` volume.
 Once Brain 0.25 or later is live, run this one time:
 
 ```bash
-sudo /opt/brain/current/ops/bin/install-brain-codex.sh
+sudo bash /opt/brain/current/ops/bin/install-brain-codex.sh
 ```
 
-It installs `brain-codex.socket` and `brain-codex.service` and checks that they
-answer. The service starts when Brain calls it and stops after five quiet
-minutes, so it takes no memory between runs, and it picks up a new release by
-itself. Its files are in `/var/lib/brain-codex`.
+`bash` is part of the command: an update takes the execute permission off every
+file of a release. The script installs `brain-codex.socket` and
+`brain-codex.service` and checks that they answer. The service starts when Brain
+calls it and stops after five quiet minutes, so it takes no memory between runs,
+and it picks up a new release by itself. Its files are in `/var/lib/brain-codex`.
 
 To remove it, press Disconnect in Settings, then:
 

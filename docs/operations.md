@@ -145,7 +145,7 @@ attachment parses through this socket, without contacting a mail provider.
 The `codex` service is closed the same way but has the network: a read-only
 root, no capabilities, 512 MiB, and two volumes, its own state and the socket.
 It does nothing until the owner connects Codex in Settings. Under systemd it is
-a separate step, `ops/bin/install-brain-codex.sh` in the live release.
+a separate step, `sudo bash /opt/brain/current/ops/bin/install-brain-codex.sh`.
 `docs/codex.md` has both.
 A systemd install stays on systemd.
 

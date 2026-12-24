@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "version": "0.25.0",
+  "capturedCommit": "051e1622c2596cf6f527c2f38694ab5775fcaacc",
+  "clientId": "brain_client_qzsmRCuPp6XgoQhSncyQSNR2EaxvBVET",
+  "stores": {
+    "account-store": {
+      "schemaVersion": 2,
+      "path": "mail-state/local.sqlite3"
+    },
+    "message-cache": {
+      "schemaVersion": 1,
+      "path": "mail-state/cache/account-a11111111111111111111111111111111/messages.sqlite3"
+    },
+    "content-cache": {
+      "schemaVersion": 1,
+      "path": "mail-state/cache/account-a11111111111111111111111111111111/messages.sqlite3"
+    },
+    "outbound-store": {
+      "schemaVersion": 2,
+      "path": "mail-state/cache/account-a11111111111111111111111111111111/outbox.sqlite3"
+    },
+    "token-envelope": {
+      "schemaVersion": 1,
+      "path": "gmail-token-envelope.json"
+    },
+    "oauth-state": {
+      "schemaVersion": 2,
+      "path": "oauth-state"
+    }
+  }
+}

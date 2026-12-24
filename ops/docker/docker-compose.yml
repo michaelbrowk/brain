@@ -15,7 +15,7 @@ services:
     # version, so the file the quickstart downloads always installs the newest
     # one. Raise the tag by hand and run `docker compose up -d` again to
     # upgrade; all four services move together.
-    image: ghcr.io/michaelbrowk/brain:0.24.9
+    image: ghcr.io/michaelbrowk/brain:0.25.0
     command: ["web"]
     init: true
     restart: unless-stopped
@@ -52,7 +52,7 @@ services:
       - codex-socket:/run/brain-codex
   mail:
     # The same published release as web.
-    image: ghcr.io/michaelbrowk/brain:0.24.9
+    image: ghcr.io/michaelbrowk/brain:0.25.0
     command: ["mail"]
     init: true
     depends_on: [mail-mime]
@@ -64,7 +64,7 @@ services:
       - mail-mime-socket:/run/brain-mail-mime
 
   mail-mime:
-    image: ghcr.io/michaelbrowk/brain:0.24.9
+    image: ghcr.io/michaelbrowk/brain:0.25.0
     command: ["mail-mime"]
     init: true
     restart: unless-stopped
@@ -84,7 +84,7 @@ services:
       - mail-mime-socket:/run/brain-mail-mime
 
   codex:
-    image: ghcr.io/michaelbrowk/brain:0.24.9
+    image: ghcr.io/michaelbrowk/brain:0.25.0
     command: ["codex"]
     init: true
     restart: unless-stopped

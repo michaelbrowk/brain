@@ -8,6 +8,7 @@ const facts: CodexFacts = {
   tasks: [
     { ref: "t1", id: "task-1", page: "page-1", title: "Send the scan", when: "2026-12-20", ageDays: 9, idleDays: 9 },
     { ref: "t2", id: "task-2", title: "Sort the photos", when: "someday", ageDays: 40, idleDays: 40 },
+    { ref: "t3", id: "task-3", title: "Pay the rent", when: "someday", deadline: "2026-12-23", ageDays: 5, idleDays: 5 },
   ],
   closed: [],
   mail: [{ ref: "m1", account: "acc", thread: "thr", from: "Ann", subject: "Dates", day: "2026-12-22", unread: true, start: "" }],
@@ -32,7 +33,7 @@ describe("an answer from Codex", () => {
       say({
         suggestions: [
           { ref: "m1", press: "open", text: "Answer Ann", why: "She asked twice" },
-          { ref: "t1", press: "today", text: "Send the scan", why: "Three days late" },
+          { ref: "t2", press: "today", text: "Sort the photos", why: "Waiting for forty days" },
         ],
         widgets: [trip()],
       }),
@@ -47,7 +48,7 @@ describe("an answer from Codex", () => {
     expect(tiles?.widgets[0].blocks[0]).toMatchObject({
       items: [
         { label: "Open", action: { do: "open_mail", account: "acc", thread: "thr" } },
-        { label: "Today", action: { do: "move_task", task: "task-1", to: "today" } },
+        { label: "Today", action: { do: "move_task", task: "task-2", to: "today" } },
       ],
     });
     for (const widget of tiles?.widgets ?? []) {
@@ -82,6 +83,23 @@ describe("an answer from Codex", () => {
     expect(tiles?.widgets).toHaveLength(1);
     expect(tiles?.widgets[0].blocks).toEqual([{ type: "list", items: [{ text: "Look" }] }]);
     expect(JSON.stringify(tiles)).not.toContain("evil");
+  });
+
+  it("does not offer Today for a task that today's list already holds", () => {
+    const tiles = assemble(
+      say({
+        suggestions: [
+          { ref: "t1", press: "today", text: "Send the scan", why: "Three days late" },
+          { ref: "t3", press: "today", text: "Pay the rent", why: "Due today" },
+          { ref: "t1", press: "tomorrow", text: "Send the scan", why: "Today is full" },
+        ],
+      }),
+      facts,
+      EMPTY,
+    );
+    expect(tiles?.widgets[0].blocks[0]).toMatchObject({
+      items: [{ label: "Tomorrow", action: { do: "move_task", task: "task-1", to: "tomorrow" } }],
+    });
   });
 
   it("cannot take the place of a tile that is not its own", () => {

@@ -164,4 +164,33 @@ test("@release an agent's widget arrives on an open Home, and the owner pins and
   await page.getByRole("button", { name: /^Hidden/ }).click();
   await page.getByRole("button", { name: "Show Trip" }).click();
   await expect(tile).toBeVisible();
+
+  // Three rows are too many for a medium tile and few for a large one. On a
+  // phone the tile is as tall as they are; beside others it keeps to the grid.
+  const row = (text: string) => ({ text, detail: "What there is to settle" });
+  await write("write_home_widget", {
+    id: "agenda",
+    title: "With Ann at 15:30",
+    size: "large",
+    blocks: [{ type: "list", items: ["Dates", "Hotel", "Tickets"].map(row) }],
+  });
+  const agenda = page.locator('[data-widget="agenda"]');
+  const heightOf = async (id: string) =>
+    (await page.locator(`[data-widget="${id}"]`).boundingBox())?.height ?? 0;
+  await expect(agenda).toBeVisible();
+  expect(await heightOf("agenda")).toBeGreaterThan(330);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await expect(agenda).toBeVisible();
+    const under = await agenda.evaluate((node) => {
+      const last = [...node.querySelectorAll("li")].at(-1);
+      return node.getBoundingClientRect().bottom - (last?.getBoundingClientRect().bottom ?? 0);
+    });
+    expect(under, `${width}px`).toBeGreaterThan(10);
+    expect(under, `${width}px`).toBeLessThan(24);
+    // The tiles Brain draws keep the grid's own rows.
+    expect(await heightOf("trip"), `${width}px`).toBeLessThanOrEqual(173);
+    expect(await heightOf("calendar"), `${width}px`).toBeGreaterThanOrEqual(163);
+  }
 });

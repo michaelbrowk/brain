@@ -114,6 +114,35 @@ try {
   const { stdout: mailEvidence } = await prerequisites;
   if (!mailEvidence.includes("compose mail credentials, body and attachment smoke passed")) throw new Error("mail prerequisite smoke did not finish");
 
+  // The Codex service, from the web app's side of the socket: it answers, it
+  // downloads the pinned build and the build runs in a container this closed.
+  // Whether OpenAI then hands this address a code is OpenAI's business.
+  const codexUrl = `${baseUrl}/api/settings/codex`;
+  const codex = (action) => expectJson(codexUrl, action
+    ? { method: "POST", headers, body: JSON.stringify({ action }) }
+    : { headers }, `codex ${action ?? "status"}`);
+  const idle = await codex();
+  if (!idle.available || !idle.supported || idle.enabled || idle.state !== "disconnected") {
+    throw new Error(`codex service is ${JSON.stringify(idle)}\n${(await compose("logs", "codex")).stdout}`);
+  }
+  let connecting = await codex("connect");
+  for (let attempt = 0; attempt < 240 && (connecting.state === "installing" || !(connecting.login || connecting.problem)); attempt += 1) {
+    await wait(500);
+    connecting = await codex();
+  }
+  if (connecting.state === "installing" || !["sign_in_failed", null].includes(connecting.problem)) {
+    throw new Error(`codex did not install: ${JSON.stringify({ ...connecting, login: null })}\n${(await compose("logs", "codex")).stdout}`);
+  }
+  console.log(connecting.login ? "codex reached the sign-in code" : "codex runs; OpenAI gave no code here");
+  const inCodex = async (script) => (await compose("exec", "-T", "codex", "sh", "-c", script)).stdout.trim();
+  const version = await inCodex("/var/lib/brain-codex/codex-*/codex --version");
+  if (!/^codex-cli \d+\.\d+\.\d+$/.test(version)) throw new Error(`codex --version printed ${JSON.stringify(version)}`);
+  const leaked = await inCodex("env | grep -c -E '^(AUTH_|MCP_|OPENROUTER_|BRAIN_PUBLIC)' || true; ls -A /opt/brain/notes /var/lib/brain /var/lib/brain-mail | grep -v -E ':$|^$' || true");
+  if (leaked !== "0") throw new Error(`the codex container can see ${JSON.stringify(leaked)}`);
+  const cancelled = await codex("disconnect");
+  if (cancelled.enabled || cancelled.state !== "disconnected") throw new Error(`codex disconnect left ${JSON.stringify(cancelled)}`);
+  if ((await inCodex("ls -A /var/lib/brain-codex")) !== "") throw new Error("codex disconnect left files behind");
+
   await compose("stop", "-t", "20", "web");
   const { stdout: webId } = await compose("ps", "-a", "-q", "web");
   const { stdout: exitCode } = await execFileAsync("docker", ["inspect", "--format", "{{.State.ExitCode}}", webId.trim()]);

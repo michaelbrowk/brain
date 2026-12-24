@@ -1,4 +1,4 @@
-# The README quickstart: web, mail and an isolated MIME parser from one image.
+# The README quickstart: one image as web, mail, a MIME parser and Codex.
 # Only the appropriate pair of services shares each Unix-socket volume.
 #
 # Every credential is read from the .env file sitting beside this one, so a
@@ -14,7 +14,7 @@ services:
     # Pinned to a published release; `pnpm release` moves this tag with the
     # version, so the file the quickstart downloads always installs the newest
     # one. Raise the tag by hand and run `docker compose up -d` again to
-    # upgrade; all three services move together.
+    # upgrade; all four services move together.
     image: ghcr.io/michaelbrowk/brain:0.24.9
     command: ["web"]
     init: true
@@ -49,6 +49,7 @@ services:
       - ${NOTES_ROOT}:/opt/brain/notes
       - brain-state:/var/lib/brain
       - mail-socket:/run/brain-mail
+      - codex-socket:/run/brain-codex
   mail:
     # The same published release as web.
     image: ghcr.io/michaelbrowk/brain:0.24.9
@@ -82,9 +83,29 @@ services:
       # Intentionally no credentials, mail state, notes, or host network.
       - mail-mime-socket:/run/brain-mail-mime
 
+  codex:
+    image: ghcr.io/michaelbrowk/brain:0.24.9
+    command: ["codex"]
+    init: true
+    restart: unless-stopped
+    # It holds the owner's ChatGPT sign-in, so it is given nothing of Brain's:
+    # no notes, no mail, no password. Off until Settings, Connections, Connect,
+    # which downloads Codex into the volume.
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 128
+    volumes:
+      - codex-state:/var/lib/brain-codex
+      - codex-socket:/run/brain-codex
+
 volumes:
   brain-state: {}
   mail-state: {}
   mail-credentials: {}
   mail-socket: {}
   mail-mime-socket: {}
+  codex-state: {}
+  codex-socket: {}

@@ -90,8 +90,8 @@ ssh tunnel that reaches it from another computer.
 
 ### Or by hand
 
-Brain runs as three containers — web, mail and an isolated MIME parser — against a
-folder of Markdown files you keep. You need Docker with Compose v2 (the
+Brain runs as four containers — web, mail, an isolated MIME parser and Codex,
+idle until you connect it — against a folder of Markdown files you keep. You need Docker with Compose v2 (the
 `docker compose` command, not the older `docker-compose`) and a 130 MB image
 download. On macOS the Docker VM has to share the folder you point
 `NOTES_ROOT` at: Docker Desktop shares `/Users`, `/private` and `/tmp` by
@@ -200,6 +200,10 @@ cache and stops syncing and sending, Tasks keeps every record and every
 checkbox line in every note and stops drawing a surface, firing a reminder or
 answering a tool. A checkbox in a note is ordinary Markdown either way and
 keeps working. Turning a module back on restores everything as it was.
+
+**Codex can write on Home.** Press Connect in Settings, Connections, and Codex
+adds a headline, suggestions and widgets three times a day on your own ChatGPT
+plan. It is off until you do. `docs/codex.md` says what is sent to OpenAI.
 
 Would rather run Brain under systemd than in containers? `docs/operations.md`
 is that path start to finish, and it says which of its steps a new host skips.
@@ -416,6 +420,9 @@ secrets stay outside every release.
   `examples/apps/spanish-trainer/` is one already built.
 - `lib/home/` — Home's tiles: the order they stand in, and the shape of a widget
   an agent can add. `docs/home-widgets.md` is what that agent reads.
+- `lib/codex/` — what Brain tells Codex, when, and what it accepts back.
+  `codex-service/` is the separate process that holds the ChatGPT sign-in and
+  runs the program. `docs/codex.md` covers both.
 - `components/editor/` — Milkdown plugins; each custom block has a
   `scripts/verify-*-roundtrip.mjs` harness.
 - `components/shell.tsx` — the app shell (sidebar tree, editor host, dialogs).

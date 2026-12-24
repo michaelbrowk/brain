@@ -15,6 +15,7 @@ import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  CODEX_SERVICE_FILES,
   MAIL_OPS_FILES,
   MAIL_RUNTIME_BUNDLED_AWAY,
   MAIL_RUNTIME_LISTING,
@@ -78,7 +79,8 @@ async function syntheticRoot(): Promise<string> {
   await mkdir(path.join(root, "scripts"), { recursive: true });
   await writeFile(path.join(root, "ops", "brain-server.cjs"), 'require("./brain-shutdown-preload.mjs");\nrequire("./brain-next-server.js");\n');
   await writeFile(path.join(root, "ops", "brain-shutdown-preload.mjs"), "// preload\n");
-  for (const [source] of MAIL_OPS_FILES) {
+  await mkdir(path.join(root, "codex-service"), { recursive: true });
+  for (const [source] of [...MAIL_OPS_FILES, ...CODEX_SERVICE_FILES]) {
     await writeFile(path.join(root, source), `${source}\n`);
   }
   await execFileAsync("cp", [
@@ -174,6 +176,19 @@ describe("release packaging", () => {
     await stageStandalone({ root, stage });
     await writeFile(path.join(stage, "brain-mail-ops", "install-brain-mail.sh"), "tampered\n");
     await expect(verifyStage(stage)).rejects.toThrow("manifest mismatch for install-brain-mail.sh");
+  });
+
+  it("ships every file the Codex service loads, as it is written", async () => {
+    const { stdout } = await execFileAsync("git", ["ls-files", "codex-service"], { cwd: process.cwd() });
+    const written = stdout.trim().split("\n").filter((file) => !file.endsWith(".test.ts"));
+    expect(CODEX_SERVICE_FILES.map(([source]) => source).sort()).toEqual(written.sort());
+    for (const file of written) {
+      const source = await readFile(path.join(process.cwd(), file), "utf8");
+      // No node_modules travels beside it, so an import is Node's or its own.
+      for (const [, name] of source.matchAll(/^(?:import|\} from) .*"([^"]+)";$/gm)) {
+        expect(name, file).toMatch(/^(?:node:|\.\/)/);
+      }
+    }
   });
 
   it("packs the legacy artifact that verify-release-artifact.mjs accepts", async () => {

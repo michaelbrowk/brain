@@ -18,6 +18,7 @@ bash -n \
   ops/deploy-puller.sh \
   ops/create-brain-mail-key.sh \
   ops/install-brain-mail.sh \
+  ops/install-brain-codex.sh \
   ops/rollback-brain-mail-install.sh \
   ops/install-deploy-puller.sh \
   ops/install-node-runtime.sh \
@@ -32,6 +33,7 @@ shellcheck \
   ops/deploy-puller.sh \
   ops/create-brain-mail-key.sh \
   ops/install-brain-mail.sh \
+  ops/install-brain-codex.sh \
   ops/rollback-brain-mail-install.sh \
   ops/install-deploy-puller.sh \
   ops/install-node-runtime.sh \
@@ -122,6 +124,22 @@ SYSTEMD_UNIT_PATH="$verify_dir:/etc/systemd/system:/run/systemd/system:/usr/loca
 ok mail-units
 }
 
+verify_codex_units() {
+local verify_dir
+verify_dir="$(mktemp -d)"
+trap 'rm -rf "$verify_dir"' RETURN
+cp ops/brain-codex.service ops/brain-codex.socket "$verify_dir/"
+sed -i \
+  -e '/^SupplementaryGroups=brain$/d' \
+  -e '/^WorkingDirectory=/d' \
+  -e 's#^ExecStart=/opt/brain/runtime/current/bin/node .*#ExecStart=/usr/bin/true#' \
+  "$verify_dir/brain-codex.service"
+sed -i 's/^SocketGroup=brain$/SocketGroup=root/' "$verify_dir/brain-codex.socket"
+SYSTEMD_UNIT_PATH="$verify_dir:/etc/systemd/system:/run/systemd/system:/usr/local/lib/systemd/system:/usr/lib/systemd/system:/lib/systemd/system" \
+  systemd-analyze verify "$verify_dir/brain-codex.socket" "$verify_dir/brain-codex.service"
+ok codex-units
+}
+
 verify_mail_accounts() {
 local sandbox
 sandbox="$(mktemp -d)"
@@ -207,6 +225,7 @@ verify_scripts
 verify_deploy_puller_units
 bash scripts/smoke-backup.sh
 verify_mail_units
+verify_codex_units
 verify_mail_accounts
 verify_mail_runtime_ownership
 verify_mail_key

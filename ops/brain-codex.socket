@@ -1,0 +1,16 @@
+[Unit]
+Description=Brain Codex private HTTP socket
+
+[Socket]
+ListenStream=/run/brain-codex/brain-codex.sock
+Accept=no
+SocketUser=root
+# The web app's own group: no drop-in for brain.service, and nobody else.
+SocketGroup=brain
+SocketMode=0660
+DirectoryMode=0711
+Backlog=16
+RemoveOnStop=true
+
+[Install]
+WantedBy=sockets.target

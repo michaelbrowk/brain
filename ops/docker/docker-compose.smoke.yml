@@ -25,6 +25,7 @@ services:
       - notes:/opt/brain/notes
       - brain-state:/var/lib/brain
       - mail-socket:/run/brain-mail
+      - codex-socket:/run/brain-codex
   mail:
     image: ${BRAIN_SMOKE_IMAGE:?set BRAIN_SMOKE_IMAGE}
     command: ["mail"]
@@ -55,6 +56,23 @@ services:
       # Intentionally no credentials, mail state, notes, or host network.
       - mail-mime-socket:/run/brain-mail-mime
 
+  codex:
+    image: ${BRAIN_SMOKE_IMAGE:?set BRAIN_SMOKE_IMAGE}
+    command: ["codex"]
+    init: true
+    # It holds the owner's ChatGPT sign-in, so it is given nothing of Brain's:
+    # no notes, no mail, no password. Off until Settings, Connections, Connect,
+    # which downloads Codex into the volume.
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 128
+    volumes:
+      - codex-state:/var/lib/brain-codex
+      - codex-socket:/run/brain-codex
+
 volumes:
   notes: {}
   brain-state: {}
@@ -62,3 +80,5 @@ volumes:
   mail-credentials: {}
   mail-socket: {}
   mail-mime-socket: {}
+  codex-state: {}
+  codex-socket: {}

@@ -7,6 +7,7 @@ import { Store } from "./store";
 import { brainEvents } from "./events";
 import { doneDayOf, listOf, logbookRows } from "../tasks/lists";
 import type { TaskRepeat, TaskView } from "../tasks/model";
+import { nextMillisecond } from "@/test/next-millisecond";
 
 /** ONE OPEN INSTANCE, THROUGH THE REAL STORE.
  *
@@ -298,6 +299,7 @@ describe("the repeat rule itself", () => {
 
     await s.updateTask(created.id, { done: true, today: "2026-09-12" });
     await s.updateTask(created.id, { done: true, today: "2026-09-13" });
+    await nextMillisecond();
     await s.updateTask(created.id, { done: true, today: TODAY });
     const stopped = await s.updateTask(created.id, { repeat: null });
 
@@ -459,6 +461,7 @@ describe("unticking a repeating task in the Logbook", () => {
       repeat: DAILY,
     });
     await s.updateTask(created.id, { done: true, today: "2026-09-13" });
+    await nextMillisecond();
     await s.updateTask(created.id, { done: true, today: TODAY });
     expect(s.getTask(created.id)?.log).toHaveLength(2);
 
@@ -477,6 +480,7 @@ describe("unticking a repeating task in the Logbook", () => {
       repeat: DAILY,
     });
     await s.updateTask(created.id, { done: true, today: "2026-09-13" });
+    await nextMillisecond();
     const twice = await s.updateTask(created.id, { done: true, today: TODAY });
 
     // Two rows in the Logbook and one of them is interactive. The gesture is
@@ -617,8 +621,10 @@ describe("listTasks(list: logbook)", () => {
       repeat: DAILY,
     });
     await s.updateTask(words.id, { done: true, today: "2026-09-13" });
+    await nextMillisecond();
     await s.updateTask(words.id, { done: true, today: TODAY });
     const plants = await s.createTask({ title: "Water the plants", when: TODAY });
+    await nextMillisecond();
     await s.updateTask(plants.id, { done: true });
 
     const logbook = s.listTasks(TODAY, { list: "logbook", offsetMinutes: 0 });
@@ -646,6 +652,7 @@ describe("listTasks(list: logbook)", () => {
       repeat: DAILY,
     });
     await s.updateTask(words.id, { done: true, today: "2026-09-13" });
+    await nextMillisecond();
     await s.updateTask(words.id, { done: true, today: TODAY });
 
     const entries = s.listLogbook(TODAY, { offsetMinutes: 0 });

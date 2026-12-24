@@ -47,6 +47,16 @@ export function tarballName(version) {
   return `brain-${version}-linux-x64.tar.gz`;
 }
 
+/** The Codex service: plain Node with no build step and no dependency, so it
+ *  is shipped as it is written. */
+export const CODEX_SERVICE_FILES = Object.freeze(
+  /** @type {ReadonlyArray<[source: string, stagedName: string, mode: number]>} */ ([
+  ["codex-service/main.mjs", "main.mjs", 0o644],
+  ["codex-service/codex.mjs", "codex.mjs", 0o644],
+  ["codex-service/pinned.mjs", "pinned.mjs", 0o644],
+]),
+);
+
 /** ops/ payload of a release: [repository source, staged name, mode]. */
 export const RELEASE_OPS_FILES = Object.freeze(
   /** @type {ReadonlyArray<[source: string, stagedName: string, mode: number]>} */ ([
@@ -68,6 +78,9 @@ export const RELEASE_OPS_FILES = Object.freeze(
   ["ops/install-deploy-puller.sh", "bin/install-deploy-puller.sh", 0o755],
   ["ops/install-node-runtime.sh", "bin/install-node-runtime.sh", 0o755],
   ["ops/brain.service", "systemd/brain.service", 0o644],
+  ["ops/brain-codex.service", "systemd/brain-codex.service", 0o644],
+  ["ops/brain-codex.socket", "systemd/brain-codex.socket", 0o644],
+  ["ops/install-brain-codex.sh", "bin/install-brain-codex.sh", 0o755],
   ["ops/brain.service.d/90-brain-mail-client.conf", "systemd/brain.service.d/90-brain-mail-client.conf", 0o644],
   ["ops/brain-mail.service", "systemd/brain-mail.service", 0o644],
   ["ops/brain-mail.service.d/90-smtp-egress.conf.example", "systemd/brain-mail.service.d/90-smtp-egress.conf.example", 0o644],
@@ -213,6 +226,7 @@ export async function stageStandalone({ root, stage }) {
   await cp(path.join(root, "ops", "brain-server.cjs"), path.join(stage, "server.js"));
   await cp(path.join(root, "ops", "brain-shutdown-preload.mjs"), path.join(stage, "brain-shutdown-preload.mjs"));
   await stageFileSet({ root, destination: path.join(stage, "brain-mail-ops"), files: MAIL_OPS_FILES });
+  await stageFileSet({ root, destination: path.join(stage, "codex-service"), files: CODEX_SERVICE_FILES });
 }
 
 export async function verifyStage(stage, { layout = "legacy" } = {}) {
@@ -237,6 +251,7 @@ export async function verifyStage(stage, { layout = "legacy" } = {}) {
     }
   }
   await verifyManifest(path.join(stage, "brain-mail-ops"));
+  await verifyManifest(path.join(stage, "codex-service"));
   if (layout === "release") {
     await verifyManifest(path.join(stage, "ops"));
     const release = JSON.parse(await readFile(path.join(stage, "release.json"), "utf8"));

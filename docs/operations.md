@@ -10,7 +10,7 @@ every one of them. `docs/deploy-puller.md` builds on this layout, and so does
 `pnpm deploy`.
 
 It is not the first install. That one is the Docker Compose install in the
-README — three containers against a folder of Markdown — and nothing in this
+README — four containers against a folder of Markdown — and nothing in this
 document is needed for it. Come here when you want systemd instead of
 containers, and go back there for the container upgrade path.
 
@@ -58,6 +58,9 @@ so it stays outside notes exports and notes Git history.
 - `/var/lib/brain/oauth` is Brain's private mode `0700` OAuth directory. Its
   mode `0600` state file contains client/grant metadata plus only hashed codes
   and current refresh nonces; its owner file enforces one live process/thread.
+- `/var/lib/brain-codex` belongs to the optional Codex service and holds its
+  program and the owner's ChatGPT sign-in. Leave it out of backups: connecting
+  again in Settings makes it anew.
 - `/var/lib/brain/sender-icons` holds cached favicon bytes for the mail
   sender-icon proxy. The cache is fully reconstructible, exempt from backups,
   and safe to delete at any time; Brain recreates it on demand.
@@ -129,7 +132,7 @@ Unknown hardlinks remain an error. If state exists but the key is missing or
 unsafe, startup stops: restore the original credentials volume instead of
 inventing a new key that cannot decrypt the accounts.
 
-Both compose files add a third `mail-mime` service with no network, read-only
+Both compose files add a `mail-mime` service with no network, read-only
 root, no capabilities and no access to notes, mail state or credentials. Its
 only volume is the MIME socket. A supervisor hands each accepted socket to a
 fresh parser process with a 128 MiB JS heap and a 16-second lifetime; at most
@@ -138,6 +141,12 @@ process/thread slots. A worker that exceeds its deadline is killed; a later
 message gets a fresh worker. `ops/docker/docker-compose.smoke.yml` starts
 empty mail volumes and verifies credential encryption plus two real body and
 attachment parses through this socket, without contacting a mail provider.
+
+The `codex` service is closed the same way but has the network: a read-only
+root, no capabilities, 512 MiB, and two volumes, its own state and the socket.
+It does nothing until the owner connects Codex in Settings. Under systemd it is
+a separate step, `ops/bin/install-brain-codex.sh` in the live release.
+`docs/codex.md` has both.
 A systemd install stays on systemd.
 
 ## One-command install

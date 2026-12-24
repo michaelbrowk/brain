@@ -6,10 +6,14 @@ import * as taskFiles from "../tasks/index-store";
 import * as orderFiles from "./task-order";
 import { compareTaskOrder } from "../tasks/order";
 import { hashTaskText, normalizeTaskText } from "../tasks/task-lines";
+import { nextMillisecond } from "@/test/next-millisecond";
 import { Store } from "./store";
 const roots: string[]=[];
 const today="2026-11-11";
-async function notebook() {const root=await fs.mkdtemp(path.join(os.tmpdir(),"brain-task-order-"));roots.push(root);const store=new Store(root);await store.init();return{root,store};}
+async function notebook() {const root=await fs.mkdtemp(path.join(os.tmpdir(),"brain-task-order-"));roots.push(root);const store=new Store(root);await store.init();
+  // Tasks nobody has moved stand in the order they were created in.
+  const create=store.createTask.bind(store);store.createTask=async(input)=>{await nextMillisecond();return create(input);};
+  return{root,store};}
 const ids=(store:Store, category:string)=>store.allTaskViews().filter(t=>!t.done&&(t.category??"").toLowerCase()===category.toLowerCase()).sort((a,b)=>compareTaskOrder(a,b,today)).map(t=>t.id);
 afterEach(async()=>{vi.restoreAllMocks();await Promise.all(roots.splice(0).map(root=>fs.rm(root,{recursive:true,force:true})));});
 
